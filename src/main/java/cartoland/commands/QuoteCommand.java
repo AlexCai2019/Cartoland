@@ -28,9 +28,8 @@ public class QuoteCommand implements ICommand, IAnalyzeCTLCLink, IQuotable
 	@Override
 	public void commandProcess(SlashCommandInteractionEvent event)
 	{
-		String link = event.getOption("link", "", OptionMapping::getAsString);
 		event.deferReply().queue(); //延後回覆
-		analyze(event, link);
+		analyze(event, event.getOption("link", "", OptionMapping::getAsString)); //分析輸入
 	}
 
 	@Override

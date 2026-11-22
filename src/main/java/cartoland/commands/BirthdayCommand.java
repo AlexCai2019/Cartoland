@@ -34,7 +34,7 @@ public class BirthdayCommand extends HasSubcommands
 			long userID = user.getIdLong();
 			User target = event.getOption("target", user, OptionMapping::getAsUser); //要查詢的使用者 如果沒有指定查詢的對象 預設是自己
 
-			LocalDate birthday = TimerHandle.getBirthday(target.getIdLong());
+			LocalDate birthday = TimerHandle.getBirthday(target.getIdLong()); //查生日
 			if (birthday == null) //查不到生日
 				event.reply(JsonHandle.getString(userID, "birthday.get.no_set", target.getEffectiveName())).queue();
 			else //查到生日
@@ -43,10 +43,10 @@ public class BirthdayCommand extends HasSubcommands
 							JsonHandle.getString(userID, "birthday.date_" + birthday.getDayOfMonth()))) //日
 						.queue();
 		});
-		subcommands.put(DELETE, event ->
+		subcommands.put(DELETE, event -> //刪除自己的生日
 		{
 			long userID = event.getUser().getIdLong();
-			TimerHandle.setBirthday(userID, 0, 0); //刪除自己的生日
+			TimerHandle.setBirthday(userID, 0, 0); //以月份為0代表刪除生日
 			event.reply(JsonHandle.getString(userID, "birthday.delete")).queue();
 		});
 	}
@@ -69,13 +69,13 @@ public class BirthdayCommand extends HasSubcommands
 			int date = event.getOption("date", 1, OptionMapping::getAsInt); //日
 			if (month < 1 || month > 12) //月份不在1 ~ 12的區間
 			{
-				event.reply(JsonHandle.getString(userID, "birthday.set.wrong_month")).setEphemeral(true).queue();
+				event.reply(JsonHandle.getString(userID, "birthday.set.wrong_month")).setEphemeral(true).queue(); //月份錯誤
 				return;
 			}
 
 			if (date < 1 || date > 31) //日期不在1 ~ 31的區間
 			{
-				event.reply(JsonHandle.getString(userID, "birthday.set.wrong_date")).setEphemeral(true).queue();
+				event.reply(JsonHandle.getString(userID, "birthday.set.wrong_date")).setEphemeral(true).queue(); //日期錯誤
 				return;
 			}
 
@@ -97,7 +97,7 @@ public class BirthdayCommand extends HasSubcommands
 			event.reply(JsonHandle.getString(userID, "birthday.set.result",
 					JsonHandle.getString(userID, "birthday.month_" + month),
 					JsonHandle.getString(userID, "birthday.date_" + date))).queue();
-			TimerHandle.setBirthday(userID, month, date);
+			TimerHandle.setBirthday(userID, month, date); //設定新生日
 		}
 	}
 }

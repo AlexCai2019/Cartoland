@@ -11,9 +11,10 @@ import net.dv8tion.jda.api.exceptions.ErrorHandler;
 import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
 import net.dv8tion.jda.api.requests.ErrorResponse;
 
+import java.util.regex.Matcher;
+
 public interface IAnalyzeCTLCLink
 {
-	int SUB_STRING_START = ("https://discord.com/channels/" + IDs.CARTOLAND_SERVER_ID + "/").length();
 	String INVALID_LINK = "invalid_link";
 	String NO_GUILD = "no_guild";
 	String NO_CHANNEL = "no_channel";
@@ -24,7 +25,14 @@ public interface IAnalyzeCTLCLink
 		//分析連結字串 獲得訊息
 		//建議不要override這個方法 你會搞砸它然後害綠村民死翹翹
 
-		if (!RegularExpressions.CARTOLAND_MESSAGE_LINK_REGEX.matcher(link).matches()) //必須是有效的創聯訊息連結
+		Matcher ordinaryLink = RegularExpressions.CARTOLAND_MESSAGE_LINK_REGEX.matcher(link); //普通的Discord連結
+		Matcher canaryLink = RegularExpressions.CANARY_MESSAGE_LINK_REGEX.matcher(link); //Canary連結
+		String channelAndID;
+		if (ordinaryLink.find()) //必須是有效的創聯訊息連結
+			channelAndID = ordinaryLink.group(1);
+		else if (canaryLink.find())
+			channelAndID = canaryLink.group(1);
+		else
 		{
 			afterAnalyze(event, link, ReturnResult.fail(INVALID_LINK)); //連結不通過regex
 			return;
@@ -39,7 +47,7 @@ public interface IAnalyzeCTLCLink
 		}
 
 		//獲取頻道和訊息的ID
-		String[] numbersInLink = link.substring(SUB_STRING_START).split("/");
+		String[] numbersInLink = channelAndID.split("/");
 		//舉例 https://discord.com/channels/886936474723950603/886936474723950611/891666028986253322
 		//numbersInLink[0] = "886936474723950611";
 		//numbersInLink[1] = "891666028986253322";

@@ -195,6 +195,10 @@ public class JiraCommand implements ICommand
 		if (projectMatcher.find()) //https://bugs.mojang.com/projects/MC/issues/MC-87984
 			return projectMatcher.group(2).toUpperCase(Locale.ROOT); //避免在標題上出現[mc-87984]
 
+		Matcher misodeMather = RegularExpressions.JIRA_MISODE_REGEX.matcher(inputLink);
+		if (misodeMather.find()) //https://mojira.dev/MC-87984
+			return misodeMather.group(1).toUpperCase(Locale.ROOT);
+
 		return "";
 	}
 

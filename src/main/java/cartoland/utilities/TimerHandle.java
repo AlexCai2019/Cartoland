@@ -81,20 +81,20 @@ public final class TimerHandle
 
 	public static final class ScheduledEvent extends TimerEvent
 	{
-		private final String contents;
-		private final long channelID;
-		private final boolean once;
+		private final String contents; //訊息內容
+		private final long channelID; //要傳訊息的頻道
+		private final boolean once; //是否一次性
 
 		private static int scheduledEventsCount = 0; //scheduled event的數量
 		@Getter
-		private static long updatedTime = System.currentTimeMillis();
+		private static long updatedTime = System.currentTimeMillis(); //最後一次更新的時間
 
 		public static TimerEvent create(int hour, String name, String contents, long channelID, boolean once)
 		{
 			return new ScheduledEvent(hour, name, contents, channelID, once); //創造一個scheduled event
 		}
 
-		public static List<ScheduledEvent> scheduledEvents()
+		public static List<ScheduledEvent> scheduledEvents() //回傳所有的排程事件
 		{
 			if (scheduledEventsCount == 0) //如果沒有
 				return Collections.emptyList();
@@ -109,7 +109,7 @@ public final class TimerHandle
 
 		private ScheduledEvent(int hour, String name, String contents, long channelID, boolean once)
 		{
-			super(hour, name); //不是系統的一部份 可以被清除
+			super(hour, name); //排程事件不是系統事件 可以被清除
 
 			this.contents = contents;
 			this.channelID = channelID;
@@ -121,7 +121,7 @@ public final class TimerHandle
 		{
 			super.register();
 			scheduledEventsCount++; //數量 + 1
-			DatabaseHandle.writeScheduledEvent(hour, name, contents, channelID, once);
+			DatabaseHandle.writeScheduledEvent(hour, name, contents, channelID, once); //讓資料庫記得它
 			updatedTime = System.currentTimeMillis(); //最後一次更新的時間
 		}
 
@@ -131,8 +131,8 @@ public final class TimerHandle
 			MessageChannel channel = Cartoland.getJDA().getChannelById(MessageChannel.class, channelID); //尋找頻道
 			if (channel != null) //如果找到頻道
 				channel.sendMessage(contents).queue(); //發送訊息
-			if (once)
-				unregister();
+			if (once) //一次性
+				unregister(); //跑完後取消註冊
 		}
 
 		@Override
@@ -140,12 +140,12 @@ public final class TimerHandle
 		{
 			super.unregister();
 			scheduledEventsCount--; //數量 - 1
-			DatabaseHandle.eraseScheduledEvent(hour, name, contents, channelID, once);
+			DatabaseHandle.eraseScheduledEvent(hour, name, contents, channelID, once); //讓資料庫忘記它
 			updatedTime = System.currentTimeMillis(); //最後一次更新的時間
 		}
 	}
 
-	private static final ZoneId utc8 = ZoneId.of("UTC+8");
+	private static final ZoneId utc8 = ZoneId.of("UTC+8"); //預期的時間使用時區
 
 	private static final int STORE_YEAR = 2000; //用於在資料庫中佔位的年份
 
@@ -177,10 +177,10 @@ public final class TimerHandle
 
 	public static void setBirthday(long userID, int month, int day)
 	{
-		if (month == 0 && day == 0) //刪除生日
-			DatabaseHandle.writeBirthday(userID, null);
+		if (month == 0) //刪除生日
+			DatabaseHandle.writeBirthday(userID, null); //讓資料庫忘記它
 		else
-			DatabaseHandle.writeBirthday(userID, LocalDate.of(STORE_YEAR, month, day));
+			DatabaseHandle.writeBirthday(userID, LocalDate.of(STORE_YEAR, month, day)); //讓資料庫記得它 年份固定為2000
 	}
 
 	public static LocalDate getBirthday(long userID)
@@ -205,7 +205,7 @@ public final class TimerHandle
 				return;
 
 			for (long birthdayMemberID : birthdayMembersID)
-				lobbyChannel.sendMessage("今天是 <@" + Long.toUnsignedString(birthdayMemberID) + "> 的生日！\n").queue();
+				lobbyChannel.sendMessage("今天是 <@" + Long.toUnsignedString(birthdayMemberID) + "> 的生日！").queue();
 		}).register();
 
 		//凌晨3點

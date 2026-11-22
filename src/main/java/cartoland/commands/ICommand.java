@@ -99,7 +99,7 @@ class HasSubcommands implements ICommand
 
 abstract class GameSubcommand implements ICommand
 {
-	protected final MiniGame.MiniGameMap games;
+	protected final MiniGame.MiniGameMap games; //玩家們 : 他們正在玩的小遊戲
 
 	protected GameSubcommand(MiniGame.MiniGameMap games)
 	{
@@ -109,7 +109,7 @@ abstract class GameSubcommand implements ICommand
 	protected void gameOver(SlashCommandInteractionEvent event, String replyMessage)
 	{
 		User user = event.getUser();
-		MiniGame game = games.remove(user.getIdLong());
+		MiniGame game = games.remove(user.getIdLong()); //從小遊戲們當中移除玩家
 		int[] time = TimerHandle.getTime();
 		event.reply(replyMessage) //回覆訊息
 			.addFiles(FileUpload.fromData(game.getRecord().getBytes(), //附上紀錄

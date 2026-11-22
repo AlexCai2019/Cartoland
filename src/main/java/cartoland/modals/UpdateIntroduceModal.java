@@ -29,25 +29,25 @@ public class UpdateIntroduceModal implements IModal, IAnalyzeCTLCLink
 		long userID = event.getUser().getIdLong();
 		if (!result.isSuccess()) //如果不成功
 		{
-			String errorMessage = result.getError();
+			String errorMessage = result.getError(); //錯誤訊息
 			String jsonKey;
 			boolean ephemeral;
 			if (INVALID_LINK.equals(errorMessage)) //如果內容不是創聯群組連結 依然算成功 代表是普通的文字
 			{
-				jsonKey = "introduce.update.success";
-				ephemeral = false; //要顯示
+				jsonKey = "introduce.update.success"; //並不算錯誤
+				ephemeral = false; //要公開
 			}
 			else
 			{
-				jsonKey = "introduce.update." + errorMessage;
-				ephemeral = true;
+				jsonKey = "introduce.update." + errorMessage; //算是一種錯誤
+				ephemeral = true; //不公開
 			}
 			event.reply(JsonHandle.getString(userID, jsonKey)).setEphemeral(ephemeral).queue();
-			MembersHandle.updateIntroduction(userID, link); //更新自我介紹 直接把連結放進內容中
+			MembersHandle.updateIntroduction(userID, link); //雖然失敗了 但還是更新自我介紹 直接把連結放進內容中
 			return;
 		}
 
-		//以下是成功的時候
+		//以下是代表的確是創聯連結的時候
 		event.reply(JsonHandle.getString(userID, "introduce.update.success")).queue(); //趕緊回覆避免超過三秒
 		Message message = result.getValue(); //解析出的訊息
 

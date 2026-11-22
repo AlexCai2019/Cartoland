@@ -9,10 +9,12 @@ public final class RegularExpressions
 		throw new AssertionError(IDs.YOU_SHALL_NOT_ACCESS);
 	}
 
-	public static final Pattern CARTOLAND_MESSAGE_LINK_REGEX = Pattern.compile("https://discord\\.com/channels/" + IDs.CARTOLAND_SERVER_ID + "/\\d+/\\d+");
+	public static final Pattern CARTOLAND_MESSAGE_LINK_REGEX = Pattern.compile("https://discord\\.com/channels/(" + IDs.CARTOLAND_SERVER_ID + "/\\d+/\\d+)");
+	public static final Pattern CANARY_MESSAGE_LINK_REGEX = Pattern.compile("https://canary\\.discord\\.com/channels/(" + IDs.CARTOLAND_SERVER_ID + "/\\d+/\\d+)");
 	public static final Pattern JIRA_OLD_LINK_REGEX; //https://bugs.mojang.com/browse/MC-87984
 	public static final Pattern JIRA_BROWSE_LINK_REGEX; //https://bugs.mojang.com/browse/MC/issues/MC-87984
 	public static final Pattern JIRA_PROJECT_LINK_REGEX; //https://bugs.mojang.com/projects/MC/issues/MC-87984
+	public static final Pattern JIRA_MISODE_REGEX; //https://mojira.dev/MC-87984
 	public static final Pattern BUG_ID_REGEX; //MC-87984
 	public static final Pattern BUG_NUMBER_REGEX; //87984
 	public static final Pattern BET_NUMBER_REGEX = Pattern.compile("\\d{1,18}"); //防止輸入超過Long.MAX_VALUE
@@ -31,6 +33,7 @@ public final class RegularExpressions
 		JIRA_OLD_LINK_REGEX = Pattern.compile("https://bugs\\.mojang\\.com/browse/(" + BUG_ID_STRING + ')');
 		JIRA_BROWSE_LINK_REGEX = Pattern.compile("https://bugs\\.mojang\\.com/browse/" + PROJECT_STRING + "/issues/" + BUG_ID_STRING);
 		JIRA_PROJECT_LINK_REGEX = Pattern.compile("https://bugs\\.mojang\\.com/projects/" + PROJECT_STRING + "/issues/(" + BUG_ID_STRING + ')');
+		JIRA_MISODE_REGEX = Pattern.compile("https://mojira\\.dev/(" + BUG_ID_STRING + ')');
 		BUG_ID_REGEX = Pattern.compile(BUG_ID_STRING);
 		BUG_NUMBER_REGEX = Pattern.compile(BUG_NUMBER_STRING);
 	}

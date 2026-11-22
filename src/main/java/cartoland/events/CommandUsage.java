@@ -174,7 +174,7 @@ public class CommandUsage extends ListenerAdapter
 		//schedule
 		commands.put(SCHEDULE, new ScheduleCommand());
 
-		MiniGame.MiniGameMap games = new MiniGame.MiniGameMap();
+		MiniGame.MiniGameMap games = new MiniGame.MiniGameMap(); //玩家們 : 他們正在玩的小遊戲
 
 		//one_a_two_b
 		commands.put(ONE_A_TWO_B, new OneATwoBCommand(games));

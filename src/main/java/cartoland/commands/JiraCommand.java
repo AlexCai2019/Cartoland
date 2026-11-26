@@ -9,8 +9,10 @@ import net.dv8tion.jda.api.interactions.commands.OptionMapping;
 
 import java.awt.Color;
 import java.io.IOException;
-import java.net.URISyntaxException;
-import java.nio.charset.StandardCharsets;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -19,10 +21,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 
-import java.io.*;
-import java.net.HttpURLConnection;
-import java.net.URI;
-import java.net.URL;
 
 /**
  * {@code JiraCommand} is an execution when a user uses /jira command. This class implements {@link ICommand} interface,
@@ -35,6 +33,7 @@ import java.net.URL;
 public class JiraCommand implements ICommand
 {
 	private static final int MOJANG_RED = new Color(239, 50, 61, 255).getRGB(); //-1101251
+	private static final HttpClient CLIENT = HttpClient.newHttpClient();
 
 	@Override
 	public void commandProcess(SlashCommandInteractionEvent event)
@@ -53,88 +52,56 @@ public class JiraCommand implements ICommand
 
 		String bugProject = bugID.split("-")[0]; //MC、MCPE等等
 
-		HttpURLConnection conn;
-
+		HttpRequest request = HttpRequest.newBuilder()
+				.uri(URI.create("https://bugs.mojang.com/api/jql-search-post"))
+				.header("Content-Type", "application/json")
+				.POST(HttpRequest.BodyPublishers.ofString(JsonHandle.bugPostAsString(bugID, bugProject)))
+				.build();
+		HttpResponse<String> response;
 		try
 		{
-			URL url = new URI("https://bugs.mojang.com/api/jql-search-post").toURL();
-			conn = (HttpURLConnection) url.openConnection();
-
-			//設定請求方法與標頭
-			conn.setRequestMethod("POST");
-			conn.setRequestProperty("Content-Type", "application/json");
-			conn.setDoOutput(true);
-
-			//寫入請求
-			try (OutputStream os = conn.getOutputStream())
-			{
-				byte[] input = JsonHandle.bugPostAsString(bugID, bugProject).getBytes(StandardCharsets.UTF_8);
-				os.write(input, 0, input.length);
-			}
+			response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
 		}
-		catch (URISyntaxException | IOException e)
+		catch (IOException | InterruptedException e)
 		{
 			hook.sendMessage(JsonHandle.getString(userID, "jira.invalid_link")).setEphemeral(true).queue();
 			return; //失敗就結束
 		}
 
-		StringBuilder response = new StringBuilder(); //用於接收資訊
-		try
-		{
-			int responseCode = conn.getResponseCode();
-			if (responseCode != 200 && responseCode != 201) //狀態失敗
-			{
-				hook.sendMessage(JsonHandle.getString(userID, "jira.no_bug", bugID)).setEphemeral(true).queue();
-				return;
-			}
-
-			//讀取回傳結果
-			try (BufferedReader in = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8)))
-			{
-				while (true)
-				{
-					String responseLine = in.readLine();
-					if (responseLine == null)
-						break;
-					response.append(responseLine);
-				}
-			}
-			conn.disconnect();
-		}
-		catch (IOException e)
+		int statusCode = response.statusCode();
+		if (statusCode != 200 && statusCode != 201) //狀態失敗
 		{
 			hook.sendMessage(JsonHandle.getString(userID, "jira.no_bug", bugID)).setEphemeral(true).queue();
 			return;
 		}
 
-		Map<String, Object> bugInfo = JsonHandle.getBugInformation(response.toString()); //獲取大部分資訊
-
-		String link = "https://bugs.mojang.com/browse/" + bugID;
+		Map<String, Object> bugInfo = JsonHandle.getBugInformation(response.body()); //獲取大部分資訊
+		String link = "https://mojira.dev/" + bugID;
 
 		EmbedBuilder bugEmbed = new EmbedBuilder()
-				.setThumbnail("https://bugs.mojang.com/jira-favicon-hires.png") //縮圖為Mojang
+				.setThumbnail("https://mojira.dev/static/favicon.png")
 				.setColor(MOJANG_RED) //左邊的顏色是縮圖的紅色
 				.setTitle('[' + bugID + "] " + bugInfo.get("summary"), link); //embed標題是[bug ID]bug標題 點了會連結到jira頁面
 
 		if (bugInfo.isEmpty()) //如果是空的
 		{
-			hook.sendMessage(link).setEmbeds(bugEmbed.build()).queue();
+			hook.sendMessage('<' + link + '>').setEmbeds(bugEmbed.build()).queue();
 			return; //直接結束
 		}
 
 		//當field被設定為inline時 在電腦版看來 就會是三個排成一列
 		String status = maybeMapGet(bugInfo.get("status"), "name");
 		bugEmbed.addField("Status", status, true)
-				.addField("Resolution", maybeMapGet(bugInfo.get("resolution"), "name"), true)
+				.addField("Resolution", maybeMapGet(bugInfo.get("resolution"), "name", "None"), true)
 				.addField("Mojang priority", maybeMapGet(bugInfo.get("customfield_10049"), "value"), true);
 
 		//影響的版本
 		String affectsVersions = bugInfo.get("versions") instanceof List<?> versions ? switch (versions.size())
 		{
-			case 0 -> "";
-			case 1 -> maybeMapGet(versions.getFirst(), "name");
-			default -> maybeMapGet(versions.getFirst(), "name") + '~' + maybeMapGet(versions.getLast(), "name");
-		} : "";
+			case 0 -> ""; //竟然沒有影響到任何版本
+			case 1 -> maybeMapGet(versions.getFirst(), "name"); //是單一的版本
+			default -> maybeMapGet(versions.getFirst(), "name") + '~' + maybeMapGet(versions.getLast(), "name"); //是一個範圍
+		} : ""; //不是清單 那就不知道了
 		bugEmbed.addField("Affects versions", affectsVersions, true);
 
 		String fixVersionsString;
@@ -152,7 +119,7 @@ public class JiraCommand implements ICommand
 					StringBuilder builder = new StringBuilder();
 					for (Object version : fixVersions) //所有的修正版本
 						builder.append(maybeMapGet(version, "name")).append(',');
-					builder.setLength(builder.length() - 1);
+					builder.setLength(builder.length() - 1); //刪掉最後的逗號
 					fixVersionsString = builder.toString();
 					break;
 			}
@@ -169,9 +136,10 @@ public class JiraCommand implements ICommand
 		else
 			bugEmbed.addField("", "", true);
 
-		bugEmbed.setFooter("").setTimestamp(timeValue(bugInfo.get("created")));
+		//縮圖會根據MC、MCPE等等做出改變
+		bugEmbed.setFooter(bugProject, "https://mojira.dev/static/projects/" + bugProject + ".png").setTimestamp(timeValue(bugInfo.get("created")));
 
-		hook.sendMessage(link).setEmbeds(bugEmbed.build()).queue();
+		hook.sendMessage('<' + link + '>').setEmbeds(bugEmbed.build()).queue();
 	}
 
 	private String findBugID(String inputLink)
@@ -202,9 +170,14 @@ public class JiraCommand implements ICommand
 		return "";
 	}
 
+	private String maybeMapGet(Object maybeMap, String key, String fallback)
+	{
+		return maybeMap instanceof Map<?,?> map && map.get(key) instanceof CharSequence cs ? cs.toString() : fallback;
+	}
+
 	private String maybeMapGet(Object maybeMap, String key)
 	{
-		return maybeMap instanceof Map<?,?> map && map.get(key) instanceof CharSequence cs ? cs.toString() : "";
+		return maybeMapGet(maybeMap, key, "");
 	}
 
 	//2015-09-03T13:30:22+0200

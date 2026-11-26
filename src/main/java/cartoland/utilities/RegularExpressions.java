@@ -28,7 +28,7 @@ public final class RegularExpressions
 	static
 	{
 		final String BUG_NUMBER_STRING = "\\d{1,6}"; //目前bug數還沒超過999999個 等超過了再來改
-		final String PROJECT_STRING = "(?i)(MC(PE|L)?|REALMS|WEB|BDS)";
+		final String PROJECT_STRING = "(?i)(MC(PE|D2|L)?|REALMS|WEB|BDS)";
 		final String BUG_ID_STRING = PROJECT_STRING + '-' + BUG_NUMBER_STRING;
 		JIRA_OLD_LINK_REGEX = Pattern.compile("https://bugs\\.mojang\\.com/browse/(" + BUG_ID_STRING + ')');
 		JIRA_BROWSE_LINK_REGEX = Pattern.compile("https://bugs\\.mojang\\.com/browse/" + PROJECT_STRING + "/issues/" + BUG_ID_STRING);

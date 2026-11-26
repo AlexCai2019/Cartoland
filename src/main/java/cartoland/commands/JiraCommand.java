@@ -3,6 +3,7 @@ package cartoland.commands;
 import cartoland.utilities.JsonHandle;
 import cartoland.utilities.RegularExpressions;
 import net.dv8tion.jda.api.EmbedBuilder;
+import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.interactions.InteractionHook;
 import net.dv8tion.jda.api.interactions.commands.OptionMapping;
@@ -54,8 +55,8 @@ public class JiraCommand implements ICommand
 
 		HttpRequest request = HttpRequest.newBuilder()
 				.uri(URI.create("https://bugs.mojang.com/api/jql-search-post"))
-				.header("Content-Type", "application/json")
-				.POST(HttpRequest.BodyPublishers.ofString(JsonHandle.bugPostAsString(bugID, bugProject)))
+				.header("Content-Type", "application/json") //送出json
+				.POST(HttpRequest.BodyPublishers.ofString(JsonHandle.bugPostAsString(bugID, bugProject))) //送出的內容
 				.build();
 		HttpResponse<String> response;
 		try
@@ -93,16 +94,13 @@ public class JiraCommand implements ICommand
 		String status = maybeMapGet(bugInfo.get("status"), "name");
 		bugEmbed.addField("Status", status, true)
 				.addField("Resolution", maybeMapGet(bugInfo.get("resolution"), "name", "None"), true)
-				.addField("Mojang priority", maybeMapGet(bugInfo.get("customfield_10049"), "value"), true);
-
-		//影響的版本
-		String affectsVersions = bugInfo.get("versions") instanceof List<?> versions ? switch (versions.size())
-		{
-			case 0 -> ""; //竟然沒有影響到任何版本
-			case 1 -> maybeMapGet(versions.getFirst(), "name"); //是單一的版本
-			default -> maybeMapGet(versions.getFirst(), "name") + '~' + maybeMapGet(versions.getLast(), "name"); //是一個範圍
-		} : ""; //不是清單 那就不知道了
-		bugEmbed.addField("Affects versions", affectsVersions, true);
+				.addField("Mojang priority", maybeMapGet(bugInfo.get("customfield_10049"), "value"), true)
+				.addField("Affects versions", bugInfo.get("versions") instanceof List<?> versions ? switch (versions.size()) //影響的版本
+				{
+					case 0 -> ""; //竟然沒有影響到任何版本
+					case 1 -> maybeMapGet(versions.getFirst(), "name"); //是單一的版本
+					default -> maybeMapGet(versions.getFirst(), "name") + '~' + maybeMapGet(versions.getLast(), "name"); //是一個範圍
+				} : "", true); //不是清單 那就不知道了
 
 		String fixVersionsString;
 		if (bugInfo.get("fixVersions") instanceof List<?> fixVersions)
@@ -136,8 +134,22 @@ public class JiraCommand implements ICommand
 		else
 			bugEmbed.addField("", "", true);
 
-		//縮圖會根據MC、MCPE等等做出改變
-		bugEmbed.setFooter(bugProject, "https://mojira.dev/static/projects/" + bugProject + ".png").setTimestamp(timeValue(bugInfo.get("created")));
+		StringBuilder description = new StringBuilder();
+		if (bugInfo.get("description") instanceof Map<?, ?> descriptionMap && descriptionMap.get("content") instanceof List<?> content)
+			interpretDescription(description, content); //解析description
+
+		bugEmbed.appendDescription(description)
+				.setFooter(switch (bugProject) //縮圖會根據MC、MCPE等等做出改變
+				{
+					case "MCPE" -> "Minecraft: Bedrock Edition";
+					case "MCD2" -> "Minecraft Dungeons II";
+					case "MCL" -> "Minecraft Launcher";
+					case "REALMS" -> "Minecraft Realms";
+					case "WEB" -> "Mojang Web Experiences & Services";
+					case "BDS" -> "Bedrock Dedicated Server";
+					default -> "Minecraft: Java Edition";
+				}, "https://mojira.dev/static/projects/" + bugProject + ".png")
+				.setTimestamp(timeValue(bugInfo.get("created")));
 
 		hook.sendMessage('<' + link + '>').setEmbeds(bugEmbed.build()).queue();
 	}
@@ -172,28 +184,104 @@ public class JiraCommand implements ICommand
 
 	private String maybeMapGet(Object maybeMap, String key, String fallback)
 	{
-		return maybeMap instanceof Map<?,?> map && map.get(key) instanceof CharSequence cs ? cs.toString() : fallback;
+		return maybeMap instanceof Map<?,?> map && map.get(key) instanceof CharSequence cs ? cs.toString() : fallback; //疑似是map 試圖取得value 否則就回傳fallback
 	}
 
 	private String maybeMapGet(Object maybeMap, String key)
 	{
-		return maybeMapGet(maybeMap, key, "");
+		return maybeMapGet(maybeMap, key, ""); //fallback是空字串
 	}
 
-	//2015-09-03T13:30:22+0200
-	private final DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ"); //1970-01-01T00:00:00+0000
+	private final DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.nnnZ"); //2015-09-03T04:30:22.167-0700
 
 	private ZonedDateTime timeValue(Object time)
 	{
-		String timeString = time instanceof String s ? s : "1970-01-01T00:00:00+0000";
-		//取得<time>裡的datetime後 透過Formatter轉換為ZonedDateTime物件 再透過toEpochSecond()方法轉換為unix時間
 		try
 		{
-			return ZonedDateTime.parse(timeString, dateTimeFormatter);
+			return time instanceof CharSequence timeText ? ZonedDateTime.parse(timeText, dateTimeFormatter) : null;
 		}
-		catch (DateTimeParseException e)
+		catch (DateTimeParseException e) //失敗
 		{
 			return null;
+		}
+	}
+
+	private static final int DESCRIPTION_LENGTH = MessageEmbed.DESCRIPTION_MAX_LENGTH >> 4;
+	private void interpretDescription(StringBuilder builder, List<?> content)
+	{
+		for (Object o : content)
+		{
+			if (builder.length() >= DESCRIPTION_LENGTH) //字不要太多
+				return;
+
+			String type = maybeMapGet(o, "type"); //有各種type
+			if (type.isEmpty()) //是空的 或者 o不是map
+				continue;
+
+			Map<?, ?> map = (Map<?, ?>) o; //目前這個大括號
+
+			switch (type)
+			{
+				case "heading": //是標題
+					builder.repeat('#', map.get("attrs") instanceof Map<?, ?> attr && attr.get("level") instanceof Integer levelInt ? levelInt : 1) //從attr判斷是幾層標題 失敗就預設h1
+							.append(' '); //用#代表是幾階標題
+					if (map.get("content") instanceof List<?> innerContent) //裡面還有content
+						interpretDescription(builder, innerContent);
+					builder.append('\n'); //標題要換行
+					break;
+
+				case "paragraph": //是內文
+					if (map.get("content") instanceof List<?> innerContent) //裡面還有content
+						interpretDescription(builder, innerContent);
+					builder.append('\n'); //內文要換行
+					break;
+
+				case "text": //是文字
+					String text = map.get("text").toString(); //目前這個大括號的文字
+					if (map.get("marks") instanceof List<?> marks) //可能會有標記
+					{
+						StringBuilder prefix = new StringBuilder(), suffix = new StringBuilder();
+						for (Object mark : marks)
+						{
+							switch (maybeMapGet(mark, "type"))
+							{
+								case "strong": //是粗體
+									prefix.append("**");
+									suffix.insert(0, "**");
+									break;
+
+								case "code": //是小程式碼區塊
+									prefix.append('`');
+									suffix.insert(0, '`');
+									break;
+
+								case "link": //是連結
+									prefix.append('[');
+									suffix.insert(0, ')').insert(0, maybeMapGet(map.get("attrs"), "href")).insert(0, "](");
+									break;
+							}
+						}
+						builder.append(prefix).append(text).append(suffix); //組合起來
+					}
+					else
+						builder.append(text); //只是普通的文字
+
+					if (builder.length() > DESCRIPTION_LENGTH) //字太多了
+						builder.setLength(DESCRIPTION_LENGTH);
+					break;
+
+				case "codeBlock": //是程式碼區塊
+					builder.append("\n```")
+							.append(maybeMapGet(map.get("attrs"), "language")); //code block語言
+					if (map.get("content") instanceof List<?> innerContent) //裡面還有content
+						interpretDescription(builder, innerContent);
+					builder.append("```\n");
+					break;
+
+				case "mention":
+					builder.append(maybeMapGet(map.get("attrs"), "text"));
+					break;
+			}
 		}
 	}
 }

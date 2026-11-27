@@ -236,7 +236,7 @@ public class JiraCommand implements ICommand, IMaybeMap
 				case "text": //是文字
 					String text = map.get("text").toString(); //目前這個大括號的文字
 					if (map.get("marks") instanceof List<?> marks) //可能會有標記
-						textMark(builder, text, marks, map.get("attrs")); //標記處理方法
+						textMark(builder, text, marks); //標記處理方法
 					else
 						builder.append(text); //只是普通的文字
 
@@ -253,6 +253,8 @@ public class JiraCommand implements ICommand, IMaybeMap
 
 				case "blockquote": //是引言
 					builder.append("> ");
+					if (map.get("content") instanceof List<?> innerContent) //裡面還有content
+						interpretDescription(builder, innerContent);
 					break;
 
 				case "mention":
@@ -269,7 +271,7 @@ public class JiraCommand implements ICommand, IMaybeMap
 
 	private final Stack<String> prefix = new Stack<>();
 	private final Queue<String> suffix = new ArrayDeque<>();
-	private void textMark(StringBuilder builder, String text, List<?> marks, Object attrs)
+	private void textMark(StringBuilder builder, String text, List<?> marks)
 	{
 		//也許用遞迴來做會更好看
 		//或許需要參數startIndex和endIndex
@@ -280,13 +282,15 @@ public class JiraCommand implements ICommand, IMaybeMap
 
 		if (marksCount == 1)
 		{
-			switch (maybeMapGet(marks.getFirst(), "type")) //mark裡的type
+			Object mark = marks.getFirst();
+			switch (maybeMapGet(mark, "type")) //mark裡的type
 			{
 				case "strong" -> builder.append("**").append(text).append("**"); //是粗體
 				case "strike" -> builder.append("~~"); //是刪除線
 				case "code" -> builder.append('`').append(text).append('`'); //是小程式碼區塊
 				case "link" -> builder.append('[').append(text).append("](")
-									.append(maybeMapGet(attrs, "href")).append(')'); //是連結
+									.append(maybeMapGet(maybeMapGet(mark, "attrs", Map.of(), Map.class), "href")).append(')'); //是連結
+				default -> builder.append(text); //處理不了
 			}
 			return;
 		}
@@ -294,7 +298,8 @@ public class JiraCommand implements ICommand, IMaybeMap
 		if (marksCount == 2)
 		{
 			String later; //外面那層的格式
-			switch (maybeMapGet(marks.getFirst(), "type")) //外面那層
+			Object firstMark = marks.getFirst(), secondMark = marks.getLast();
+			switch (maybeMapGet(firstMark, "type")) //外面那層
 			{
 				case "strong" -> builder.append(later = "**");//是粗體
 				case "strike" -> builder.append(later = "~~"); //是刪除線
@@ -302,17 +307,18 @@ public class JiraCommand implements ICommand, IMaybeMap
 				case "link" -> //是連結
 				{
 					builder.append('[');
-					later = "](" + maybeMapGet(attrs, "href") + ')';
+					later = "](" + maybeMapGet(maybeMapGet(firstMark, "attrs", Map.of(), Map.class), "href") + ')';
 				}
 				default -> later = "";
 			}
-			switch (maybeMapGet(marks.getLast(), "type")) //裡面那層
+			switch (maybeMapGet(secondMark, "type")) //裡面那層
 			{
 				case "strong" -> builder.append("**").append(text).append("**"); //是粗體
 				case "strike" -> builder.append("~~").append(text).append("~~"); //是刪除線
 				case "code" -> builder.append('`').append(text).append('`'); //是小程式碼區塊
 				case "link" -> builder.append('[').append(text).append("](")
-									.append(maybeMapGet(attrs, "href")).append(')'); //是連結
+									.append(maybeMapGet(maybeMapGet(secondMark, "attrs", Map.of(), Map.class), "href")).append(')'); //是連結
+				default -> builder.append(text); //處理不了
 			}
 			builder.append(later); //最後結束外面那層
 			return;
@@ -341,7 +347,7 @@ public class JiraCommand implements ICommand, IMaybeMap
 				case "link": //是連結
 					prefix.add("[");
 					suffix.add("](");
-					suffix.add(maybeMapGet(attrs, "href"));
+					suffix.add(maybeMapGet(maybeMapGet(mark, "attrs", Map.of(), Map.class), "href"));
 					suffix.add(")");
 					break;
 			}

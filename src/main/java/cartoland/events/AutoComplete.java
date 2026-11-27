@@ -209,7 +209,7 @@ public class AutoComplete extends ListenerAdapter
 			if (!"date".equals(focusedOption.getName())) //必須要是date
 				return;
 			String optionValue = focusedOption.getValue();
-			if (optionValue.isEmpty() || optionValue.isBlank()) //代表沒有填值
+			if (optionValue.isBlank()) //代表沒有填值
 			{
 				event.replyChoices(twentyFive).queue(); //直接給出1 ~ 25
 				return;

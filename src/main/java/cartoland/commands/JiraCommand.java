@@ -1,5 +1,6 @@
 package cartoland.commands;
 
+import cartoland.methods.IMaybeMap;
 import cartoland.utilities.JsonHandle;
 import cartoland.utilities.RegularExpressions;
 import net.dv8tion.jda.api.EmbedBuilder;
@@ -17,9 +18,7 @@ import java.net.http.HttpResponse;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 import java.util.regex.Matcher;
 
 
@@ -31,7 +30,7 @@ import java.util.regex.Matcher;
  * @since 2.0
  * @author Alex Cai
  */
-public class JiraCommand implements ICommand
+public class JiraCommand implements ICommand, IMaybeMap
 {
 	private static final int MOJANG_RED = new Color(239, 50, 61, 255).getRGB(); //-1101251
 	private static final HttpClient CLIENT = HttpClient.newHttpClient();
@@ -99,7 +98,7 @@ public class JiraCommand implements ICommand
 				{
 					case 0 -> ""; //竟然沒有影響到任何版本
 					case 1 -> maybeMapGet(versions.getFirst(), "name"); //是單一的版本
-					default -> maybeMapGet(versions.getFirst(), "name") + '~' + maybeMapGet(versions.getLast(), "name"); //是一個範圍
+					default -> maybeMapGet(versions.getFirst(), "name") + " ~ " + maybeMapGet(versions.getLast(), "name"); //是一個範圍
 				} : "", true); //不是清單 那就不知道了
 
 		String fixVersionsString;
@@ -116,8 +115,8 @@ public class JiraCommand implements ICommand
 				default:
 					StringBuilder builder = new StringBuilder();
 					for (Object version : fixVersions) //所有的修正版本
-						builder.append(maybeMapGet(version, "name")).append(',');
-					builder.setLength(builder.length() - 1); //刪掉最後的逗號
+						builder.append("- ").append(maybeMapGet(version, "name")).append('\n');
+					builder.setLength(builder.length() - 1); //刪掉最後的換行
 					fixVersionsString = builder.toString();
 					break;
 			}
@@ -135,7 +134,8 @@ public class JiraCommand implements ICommand
 			bugEmbed.addField("", "", true);
 
 		StringBuilder description = new StringBuilder();
-		if (bugInfo.get("description") instanceof Map<?, ?> descriptionMap && descriptionMap.get("content") instanceof List<?> content)
+		List<?> content = maybeMapGet(bugInfo.get("description"), "content", Collections.emptyList(), List.class);
+		if (!content.isEmpty())
 			interpretDescription(description, content); //解析description
 
 		bugEmbed.appendDescription(description)
@@ -182,16 +182,6 @@ public class JiraCommand implements ICommand
 		return "";
 	}
 
-	private String maybeMapGet(Object maybeMap, String key, String fallback)
-	{
-		return maybeMap instanceof Map<?,?> map && map.get(key) instanceof CharSequence cs ? cs.toString() : fallback; //疑似是map 試圖取得value 否則就回傳fallback
-	}
-
-	private String maybeMapGet(Object maybeMap, String key)
-	{
-		return maybeMapGet(maybeMap, key, ""); //fallback是空字串
-	}
-
 	private final DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.nnnZ"); //2015-09-03T04:30:22.167-0700
 
 	private ZonedDateTime timeValue(Object time)
@@ -206,25 +196,32 @@ public class JiraCommand implements ICommand
 		}
 	}
 
-	private static final int DESCRIPTION_LENGTH = MessageEmbed.DESCRIPTION_MAX_LENGTH >> 4;
+	private static final int DESCRIPTION_LENGTH = MessageEmbed.DESCRIPTION_MAX_LENGTH >> 3;
 	private void interpretDescription(StringBuilder builder, List<?> content)
 	{
 		for (Object o : content)
 		{
 			if (builder.length() >= DESCRIPTION_LENGTH) //字不要太多
+			{
+				builder.append('…');
 				return;
+			}
 
 			String type = maybeMapGet(o, "type"); //有各種type
 			if (type.isEmpty()) //是空的 或者 o不是map
-				continue;
+				continue; //下一段content
 
 			Map<?, ?> map = (Map<?, ?>) o; //目前這個大括號
 
 			switch (type)
 			{
 				case "heading": //是標題
-					builder.repeat('#', map.get("attrs") instanceof Map<?, ?> attr && attr.get("level") instanceof Integer levelInt ? levelInt : 1) //從attr判斷是幾層標題 失敗就預設h1
-							.append(' '); //用#代表是幾階標題
+					switch (maybeMapGet(map.get("attrs"), "level", 3, Integer.class)) //從attr判斷是幾層標題 失敗就預設h3
+					{
+						case 1 -> builder.append("# ");
+						case 2 -> builder.append("## ");
+						default -> builder.append("### "); //用#代表是幾階標題
+					}
 					if (map.get("content") instanceof List<?> innerContent) //裡面還有content
 						interpretDescription(builder, innerContent);
 					builder.append('\n'); //標題要換行
@@ -239,30 +236,7 @@ public class JiraCommand implements ICommand
 				case "text": //是文字
 					String text = map.get("text").toString(); //目前這個大括號的文字
 					if (map.get("marks") instanceof List<?> marks) //可能會有標記
-					{
-						StringBuilder prefix = new StringBuilder(), suffix = new StringBuilder();
-						for (Object mark : marks)
-						{
-							switch (maybeMapGet(mark, "type"))
-							{
-								case "strong": //是粗體
-									prefix.append("**");
-									suffix.insert(0, "**");
-									break;
-
-								case "code": //是小程式碼區塊
-									prefix.append('`');
-									suffix.insert(0, '`');
-									break;
-
-								case "link": //是連結
-									prefix.append('[');
-									suffix.insert(0, ')').insert(0, maybeMapGet(map.get("attrs"), "href")).insert(0, "](");
-									break;
-							}
-						}
-						builder.append(prefix).append(text).append(suffix); //組合起來
-					}
+						textMark(builder, text, marks, map.get("attrs")); //標記處理方法
 					else
 						builder.append(text); //只是普通的文字
 
@@ -271,17 +245,114 @@ public class JiraCommand implements ICommand
 					break;
 
 				case "codeBlock": //是程式碼區塊
-					builder.append("\n```")
-							.append(maybeMapGet(map.get("attrs"), "language")); //code block語言
+					builder.append("\n```").append(maybeMapGet(map.get("attrs"), "language")).append('\n'); //code block語言
 					if (map.get("content") instanceof List<?> innerContent) //裡面還有content
 						interpretDescription(builder, innerContent);
-					builder.append("```\n");
+					builder.append("\n```\n");
+					break;
+
+				case "blockquote": //是引言
+					builder.append("> ");
 					break;
 
 				case "mention":
+				case "emoji":
 					builder.append(maybeMapGet(map.get("attrs"), "text"));
+					break;
+
+				case "hardBreak":
+					builder.append('\n');
 					break;
 			}
 		}
+	}
+
+	private final Stack<String> prefix = new Stack<>();
+	private final Queue<String> suffix = new ArrayDeque<>();
+	private void textMark(StringBuilder builder, String text, List<?> marks, Object attrs)
+	{
+		//也許用遞迴來做會更好看
+		//或許需要參數startIndex和endIndex
+		int marksCount = marks.size(); //可能有不只一個mark
+
+		if (marksCount == 0)
+			return;
+
+		if (marksCount == 1)
+		{
+			switch (maybeMapGet(marks.getFirst(), "type")) //mark裡的type
+			{
+				case "strong" -> builder.append("**").append(text).append("**"); //是粗體
+				case "strike" -> builder.append("~~"); //是刪除線
+				case "code" -> builder.append('`').append(text).append('`'); //是小程式碼區塊
+				case "link" -> builder.append('[').append(text).append("](")
+									.append(maybeMapGet(attrs, "href")).append(')'); //是連結
+			}
+			return;
+		}
+
+		if (marksCount == 2)
+		{
+			String later; //外面那層的格式
+			switch (maybeMapGet(marks.getFirst(), "type")) //外面那層
+			{
+				case "strong" -> builder.append(later = "**");//是粗體
+				case "strike" -> builder.append(later = "~~"); //是刪除線
+				case "code" -> builder.append(later = "`"); //是小程式碼區塊
+				case "link" -> //是連結
+				{
+					builder.append('[');
+					later = "](" + maybeMapGet(attrs, "href") + ')';
+				}
+				default -> later = "";
+			}
+			switch (maybeMapGet(marks.getLast(), "type")) //裡面那層
+			{
+				case "strong" -> builder.append("**").append(text).append("**"); //是粗體
+				case "strike" -> builder.append("~~").append(text).append("~~"); //是刪除線
+				case "code" -> builder.append('`').append(text).append('`'); //是小程式碼區塊
+				case "link" -> builder.append('[').append(text).append("](")
+									.append(maybeMapGet(attrs, "href")).append(')'); //是連結
+			}
+			builder.append(later); //最後結束外面那層
+			return;
+		}
+
+		//marksCount > 2
+		for (Object mark : marks)
+		{
+			switch (maybeMapGet(mark, "type"))
+			{
+				case "strong": //是粗體
+					prefix.add("**");
+					suffix.add("**");
+					break;
+
+				case "strike": //是刪除線
+					prefix.add("~~");
+					suffix.add("~~");
+					break;
+
+				case "code": //是小程式碼區塊
+					prefix.add("`");
+					suffix.add("`");
+					break;
+
+				case "link": //是連結
+					prefix.add("[");
+					suffix.add("](");
+					suffix.add(maybeMapGet(attrs, "href"));
+					suffix.add(")");
+					break;
+			}
+		}
+
+		//組合起來
+		while (!prefix.isEmpty())
+			builder.append(prefix.pop());
+		builder.append(text);
+		while (!suffix.isEmpty())
+			builder.append(suffix.poll());
+
 	}
 }

@@ -70,7 +70,7 @@ public class LightOutGame extends MiniGame
 		safeFlip(row + 1, column); //下面翻面
 		safeFlip(row, column - 1); //左邊翻面
 		safeFlip(row, column + 1); //右邊翻面
-		recordBuilder.append(boardBuilder.substring(3, boardBuilder.length() - 3)).append('\n');
+		recordBuilder.append(boardBuilder, 3, boardBuilder.length() - 3).append('\n');
 		return onCount == 0; //沒有on代表贏了
 	}
 

@@ -1,6 +1,7 @@
 package cartoland.mini_games;
 
 import cartoland.utilities.Algorithm;
+import lombok.Getter;
 
 import java.util.Arrays;
 
@@ -20,6 +21,7 @@ public class OneATwoBGame extends MiniGame
 	private final int[] answer = new int[ANSWER_LENGTH]; //答案
 	private final boolean[] metBefore = new boolean[10];
 	private final boolean[] inAnswer = { false,false,false,false,false,false,false,false,false,false };
+	@Getter
 	private int guesses = 0;
 
 	public OneATwoBGame()
@@ -74,11 +76,6 @@ public class OneATwoBGame extends MiniGame
 			recordBuilder.append('\n'); //記錄換行
 
 		return ab; //結果
-	}
-
-	public int getGuesses()
-	{
-		return guesses;
 	}
 
 	public String getAnswerString()

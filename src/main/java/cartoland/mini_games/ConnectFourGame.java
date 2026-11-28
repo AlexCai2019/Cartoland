@@ -121,7 +121,7 @@ public class ConnectFourGame extends MiniGame
 		row--; //前一個是空的
 		board[row][column] = symbol; //找到之後放棋子
 		updateBoardString(symbol, row, column); //更新棋盤字串
-		recordBuilder.append(boardBuilder.substring(3, boardBuilder.length() - 3)) //去除前後的```
+		recordBuilder.append(boardBuilder, 3, boardBuilder.length() - 3) //去除前後的```
 				.append('\n');
 		return row;
 	}

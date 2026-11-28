@@ -106,7 +106,7 @@ public class TicTacToeGame extends MiniGame
 		boardBuilder.setCharAt(4 + ((ROW_LENGTH << 1) + 1) * row + 2 + (column << 2), NOUGHT);
 		//省略 開頭的四個字元 (頭上的列 = -符號 和 其他棋盤列) + 2 等差數列 注意row和column從1開始
 		//上一列加上換行字元 有ROW_LENGTH個字元 -符號有ROW_LENGTH個 加上換行字元
-		recordBuilder.append(boardBuilder.substring(3, boardBuilder.length() - 3)).append('\n');
+		recordBuilder.append(boardBuilder, 3, boardBuilder.length() - 3).append('\n');
 
 		spaces--; //空棋盤少一格
 		return round > 2 && checkWin(NOUGHT); //進行到第三回合才有可能有輸贏
@@ -124,7 +124,7 @@ public class TicTacToeGame extends MiniGame
 		board[index] = CROSS; //機器人放置棋子
 		int[] co = arrayOfRowAndColumn(index); // co[0] = row, co[1] = column
 		boardBuilder.setCharAt(4 + ((ROW_LENGTH << 1) + 1) * co[0] + 2 + (co[1] << 2), CROSS);
-		recordBuilder.append(boardBuilder.substring(3, boardBuilder.length() - 3)).append('\n');
+		recordBuilder.append(boardBuilder, 3, boardBuilder.length() - 3).append('\n');
 		spaces--; //空棋盤少一格
 		return round++ > 2 && checkWin(CROSS); //進行到第三回合才有可能有輸贏
 	}

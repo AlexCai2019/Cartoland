@@ -134,11 +134,8 @@ public class JiraCommand implements ICommand, IMaybeMap
 			bugEmbed.addField("", "", true);
 
 		StringBuilder description = new StringBuilder();
-		List<?> content = maybeMapGet(bugInfo.get("description"), "content", Collections.emptyList(), List.class);
-		if (!content.isEmpty())
-			interpretDescription(description, content); //解析description
-
-		bugEmbed.appendDescription(description)
+		interpretDescription(description, maybeMapGet(bugInfo.get("description"), "content", Collections.emptyList(), List.class)); //解析description
+		bugEmbed.appendDescription(description) //放進description
 				.setFooter(switch (bugProject) //縮圖會根據MC、MCPE等等做出改變
 				{
 					case "MCPE" -> "Minecraft: Bedrock Edition";
@@ -201,7 +198,8 @@ public class JiraCommand implements ICommand, IMaybeMap
 	{
 		for (Object o : content)
 		{
-			if (builder.length() >= DESCRIPTION_LENGTH) //字不要太多
+			int builderLength = builder.length();
+			if (builderLength >= DESCRIPTION_LENGTH) //字不要太多
 			{
 				builder.append('…');
 				return;
@@ -237,11 +235,13 @@ public class JiraCommand implements ICommand, IMaybeMap
 					String text = map.get("text").toString(); //目前這個大括號的文字
 					if (map.get("marks") instanceof List<?> marks) //可能會有標記
 						textMark(builder, text, marks); //標記處理方法
-					else
-						builder.append(text); //只是普通的文字
-
-					if (builder.length() > DESCRIPTION_LENGTH) //字太多了
-						builder.setLength(DESCRIPTION_LENGTH);
+					else //只是普通的文字
+					{
+						if (builderLength + text.length() > DESCRIPTION_LENGTH) //字太多了
+							builder.append(text, 0, DESCRIPTION_LENGTH - builderLength);
+						else
+							builder.append(text);
+					}
 					break;
 
 				case "codeBlock": //是程式碼區塊
@@ -265,41 +265,73 @@ public class JiraCommand implements ICommand, IMaybeMap
 				case "hardBreak":
 					builder.append('\n');
 					break;
+
+				case "orderedList": //有序清單
+					if (map.get("content") instanceof List<?> innerContent) //裡面還有content
+					{
+						int num = 1; //從1開始
+						for (Object listItem : innerContent)
+						{
+							builder.append(num).append(". "); //1. 內文
+							num++; //雖然其實不加應該也可以
+							interpretDescription(builder, maybeMapGet(listItem, "content", Collections.emptyList(), List.class)); //內文送進去分析
+						}
+					}
+					break;
+				case "bulletList": //無序清單
+					if (map.get("content") instanceof List<?> innerContent) //裡面還有content
+					{
+						for (Object listItem : innerContent)
+						{
+							builder.append("- "); //- 內文
+							interpretDescription(builder, maybeMapGet(listItem, "content", Collections.emptyList(), List.class)); //內文送進去分析
+						}
+					}
+					break;
+
+				case "listItem":
+					if (map.get("content") instanceof List<?> innerContent) //裡面還有content
+						interpretDescription(builder, innerContent);
+					break;
 			}
 		}
 	}
 
 	private final Stack<String> prefix = new Stack<>();
 	private final Queue<String> suffix = new ArrayDeque<>();
+	private void textMark(StringBuilder builder, String text, Object mark)
+	{
+		int builderLength = builder.length();
+		String truncate = builderLength + text.length() > DESCRIPTION_LENGTH ? text.substring(0, DESCRIPTION_LENGTH - builderLength) : text;
+		switch (maybeMapGet(mark, "type")) //mark裡的type
+		{
+			case "strong" -> builder.append("**").append(truncate).append("**"); //是粗體
+			case "strike" -> builder.append("~~").append(truncate).append("~~"); //是刪除線
+			case "code" -> builder.append('`').append(truncate).append('`'); //是小程式碼區塊
+			case "link" -> builder.append('[').append(truncate).append("](") //是連結
+								.append(maybeMapGet(maybeMapGet(mark, "attrs", Map.of(), Map.class), "href")).append(')');
+			default -> builder.append(truncate); //處理不了
+		}
+	}
 	private void textMark(StringBuilder builder, String text, List<?> marks)
 	{
 		//也許用遞迴來做會更好看
 		//或許需要參數startIndex和endIndex
 		int marksCount = marks.size(); //可能有不只一個mark
-
 		if (marksCount == 0)
 			return;
 
 		if (marksCount == 1)
 		{
-			Object mark = marks.getFirst();
-			switch (maybeMapGet(mark, "type")) //mark裡的type
-			{
-				case "strong" -> builder.append("**").append(text).append("**"); //是粗體
-				case "strike" -> builder.append("~~"); //是刪除線
-				case "code" -> builder.append('`').append(text).append('`'); //是小程式碼區塊
-				case "link" -> builder.append('[').append(text).append("](")
-									.append(maybeMapGet(maybeMapGet(mark, "attrs", Map.of(), Map.class), "href")).append(')'); //是連結
-				default -> builder.append(text); //處理不了
-			}
+			textMark(builder, text, marks.getFirst());
 			return;
 		}
 
 		if (marksCount == 2)
 		{
 			String later; //外面那層的格式
-			Object firstMark = marks.getFirst(), secondMark = marks.getLast();
-			switch (maybeMapGet(firstMark, "type")) //外面那層
+			Object outerMark = marks.getFirst();
+			switch (maybeMapGet(outerMark, "type")) //外面那層
 			{
 				case "strong" -> builder.append(later = "**");//是粗體
 				case "strike" -> builder.append(later = "~~"); //是刪除線
@@ -307,19 +339,11 @@ public class JiraCommand implements ICommand, IMaybeMap
 				case "link" -> //是連結
 				{
 					builder.append('[');
-					later = "](" + maybeMapGet(maybeMapGet(firstMark, "attrs", Map.of(), Map.class), "href") + ')';
+					later = "](" + maybeMapGet(maybeMapGet(outerMark, "attrs", Map.of(), Map.class), "href") + ')';
 				}
 				default -> later = "";
 			}
-			switch (maybeMapGet(secondMark, "type")) //裡面那層
-			{
-				case "strong" -> builder.append("**").append(text).append("**"); //是粗體
-				case "strike" -> builder.append("~~").append(text).append("~~"); //是刪除線
-				case "code" -> builder.append('`').append(text).append('`'); //是小程式碼區塊
-				case "link" -> builder.append('[').append(text).append("](")
-									.append(maybeMapGet(maybeMapGet(secondMark, "attrs", Map.of(), Map.class), "href")).append(')'); //是連結
-				default -> builder.append(text); //處理不了
-			}
+			textMark(builder, text, marks.getLast()); //裡面那層
 			builder.append(later); //最後結束外面那層
 			return;
 		}

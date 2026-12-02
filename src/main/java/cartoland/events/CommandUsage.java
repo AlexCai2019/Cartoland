@@ -53,9 +53,10 @@ public class CommandUsage extends ListenerAdapter
 		//invite
 		commands.put(INVITE, event -> event.reply(switch (event.getOption("guild_name", "cartoland", OptionMapping::getAsString))
 			{
+				case "axiom" -> "https://discord.gg/axiomtool";
+				case "blockbench" -> "https://discord.gg/blockbench";
 				case "minecraft_commands" -> "https://discord.gg/QAFXFtZ";
 				case "spyglass" -> "https://discord.gg/EbdseuS";
-				case "blockbench" -> "https://discord.gg/blockbench";
 				default -> "https://discord.gg/UMYxwHyRNE";
 			}).queue());
 
@@ -206,9 +207,9 @@ public class CommandUsage extends ListenerAdapter
 	public void onSlashCommandInteraction(SlashCommandInteractionEvent event)
 	{
 		String commandName = event.getName();
-		commands.get(commandName).commandProcess(event);
+		commands.getOrDefault(commandName, e -> {}).commandProcess(event);
 		User user = event.getUser();
-		logger.info("{}({}) /{} {}", user.getName(), user.getId(), commandName, event.getSubcommandName()); //log放最後 避免超過3秒限制
+		logger.info("{}({}) /{} {} {}", user.getName(), user.getId(), commandName, event.getSubcommandName(), event.getOptions()); //log放最後 避免超過3秒限制
 	}
 
 	/**

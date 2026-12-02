@@ -25,23 +25,13 @@ public class TicTacToeCommand extends HasSubcommands
 	{
 		super(3);
 
-		subcommands.put(START, event ->
+		subcommands.put(START, new StartGameSubcommand(games)
 		{
-			long userID = event.getUser().getIdLong();
-			MiniGame playing = games.get(userID);
-			if (playing != null) //已經有在玩遊戲
+			@Override
+			protected MiniGame getNewGame(SlashCommandInteractionEvent event)
 			{
-				event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing.gameName() + ".name")))
-						.setEphemeral(true)
-						.queue();
-				return;
+				return new TicTacToeGame(event.getOption("difficulty", 0, OptionMapping::getAsInt));
 			}
-
-			//沒有在玩遊戲 開始井字遊戲
-			int difficulty = event.getOption("difficulty", 0, OptionMapping::getAsInt);
-			TicTacToeGame newGame = new TicTacToeGame(difficulty);
-			event.reply(JsonHandle.getString(userID, "tic_tac_toe.start") + newGame.getBoard()).queue();
-			games.put(userID, newGame);
 		});
 
 		subcommands.put(PLAY, new PlaySubCommand(games));
@@ -61,8 +51,8 @@ public class TicTacToeCommand extends HasSubcommands
 
 			//已經有在玩遊戲
 			event.reply(playing instanceof TicTacToeGame ticTacToe ? //是在玩井字遊戲
-							ticTacToe.getBoard() :
-							JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing.gameName() + ".name")))
+							ticTacToe.getCurrent() :
+							JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
 					.setEphemeral(true)
 					.queue();
 		});
@@ -75,9 +65,8 @@ public class TicTacToeCommand extends HasSubcommands
 	 * @since 2.1
 	 * @author Alex Cai
 	 */
-	public static class PlaySubCommand extends GameSubcommand
+	public static class PlaySubCommand extends PlayGameSubcommand
 	{
-
 		private PlaySubCommand(MiniGame.MiniGameMap games)
 		{
 			super(games);
@@ -100,7 +89,7 @@ public class TicTacToeCommand extends HasSubcommands
 			//已經有在玩遊戲
 			if (!(playing instanceof TicTacToeGame ticTacToe)) //不是在玩井字遊戲
 			{
-				event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing.gameName() + ".name")))
+				event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
 						.setEphemeral(true)
 						.queue();
 				return;
@@ -127,7 +116,7 @@ public class TicTacToeCommand extends HasSubcommands
 				long second = ticTacToe.getTimePassed();
 				gameOver(event, JsonHandle.getString(userID, "tic_tac_toe.win") +
 						JsonHandle.getString(userID, "mini_game.used_time", second / 60, second % 60) +
-						'\n' + ticTacToe.getBoard());
+						'\n' + ticTacToe.getCurrent());
 				return;
 			}
 
@@ -137,11 +126,11 @@ public class TicTacToeCommand extends HasSubcommands
 				long second = ticTacToe.getTimePassed();
 				gameOver(event, JsonHandle.getString(userID, "tic_tac_toe.tie") +
 						JsonHandle.getString(userID, "mini_game.used_time", second / 60, second % 60) +
-						'\n' + ticTacToe.getBoard());
+						'\n' + ticTacToe.getCurrent());
 				return;
 			}
 
-			String playerMove = ticTacToe.getBoard(); //先獲得棋盤
+			String playerMove = ticTacToe.getCurrent(); //先獲得棋盤
 
 			//機器人下
 			if (ticTacToe.aiPlace()) //機器人贏
@@ -149,12 +138,12 @@ public class TicTacToeCommand extends HasSubcommands
 				long second = ticTacToe.getTimePassed();
 				gameOver(event, JsonHandle.getString(userID, "tic_tac_toe.lose") +
 						JsonHandle.getString(userID, "mini_game.used_time", second / 60, second % 60) +
-						'\n' + ticTacToe.getBoard());
+						'\n' + ticTacToe.getCurrent());
 				return;
 			}
 
 			event.reply(JsonHandle.getString(userID, "tic_tac_toe.your_move") + playerMove +
-								JsonHandle.getString(userID, "tic_tac_toe.bot_s_move") + ticTacToe.getBoard() +
+								JsonHandle.getString(userID, "tic_tac_toe.bot_s_move") + ticTacToe.getCurrent() +
 								"\n</tic_tac_toe play:1123462079546937485>").setEphemeral(true).queue();
 		}
 	}

@@ -25,21 +25,13 @@ public class ConnectFourCommand extends HasSubcommands
 	{
 		super(4);
 
-		subcommands.put(START, event ->
+		subcommands.put(START, new StartGameSubcommand(games)
 		{
-			long userID = event.getUser().getIdLong();
-			MiniGame playing = games.get(userID);
-			if (playing != null) //已經有在玩遊戲
+			@Override
+			protected MiniGame getNewGame(SlashCommandInteractionEvent event)
 			{
-				event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing.gameName() + ".name")))
-						.setEphemeral(true)
-						.queue();
-				return;
+				return new ConnectFourGame();
 			}
-
-			ConnectFourGame newGame = new ConnectFourGame();
-			event.reply(JsonHandle.getString(userID, "connect_four.start") + newGame.getBoard()).queue();
-			games.put(userID, newGame);
 		});
 
 		//不要再想著用按鈕了 不能超過5個按鈕
@@ -60,8 +52,8 @@ public class ConnectFourCommand extends HasSubcommands
 
 			//已經有在玩遊戲
 			event.reply(playing instanceof ConnectFourGame connectFour ? //是在玩四子棋
-							connectFour.getBoard() :
-							JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing.gameName() + ".name")))
+							connectFour.getCurrent() :
+							JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
 					.setEphemeral(true)
 					.queue();
 		});
@@ -70,20 +62,21 @@ public class ConnectFourCommand extends HasSubcommands
 		{
 			long userID = event.getUser().getIdLong();
 			MiniGame playing = games.get(userID);
-			if (playing == null)
+			if (playing == null) //沒有在玩遊戲 但還是使用了/connect_four give_up
 			{
 				event.reply(JsonHandle.getString(userID, "mini_game.no_game_gave_up")).queue();
 				return;
 			}
-			if (!(playing instanceof ConnectFourGame connectFour))
+
+			if (playing instanceof ConnectFourGame connectFour) //在玩的是四子棋沒錯
 			{
-				event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing.gameName() + ".name")))
-						.setEphemeral(true)
-						.queue();
-				return;
+				games.remove(userID);
+				event.reply(JsonHandle.getString(userID, "light_out.gave_up") + connectFour.getCurrent()).queue();
 			}
-			games.remove(userID);
-			event.reply(JsonHandle.getString(userID, "light_out.gave_up") + connectFour.getBoard()).queue();
+			else //不是四子棋
+				event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
+					.setEphemeral(true)
+					.queue();
 		});
 	}
 
@@ -94,7 +87,7 @@ public class ConnectFourCommand extends HasSubcommands
 	 * @since 2.1
 	 * @author Alex Cai
 	 */
-	private static class PlaySubcommand extends GameSubcommand
+	private static class PlaySubcommand extends PlayGameSubcommand
 	{
 		private PlaySubcommand(MiniGame.MiniGameMap games)
 		{
@@ -117,13 +110,13 @@ public class ConnectFourCommand extends HasSubcommands
 
 			if (!(playing instanceof ConnectFourGame connectFour)) //如果不是在玩四子棋卻還用了指令
 			{
-				event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing.gameName() + ".name"))).setEphemeral(true).queue();
+				event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name"))).setEphemeral(true).queue();
 				return;
 			}
 
 			int column = event.getOption("column", 1, OptionMapping::getAsInt) - 1; //因為輸入的行數是以1為開始 所以要 - 1
 
-			if (!connectFour.isInBounds(column))
+			if (!ConnectFourGame.isInBounds(column)) //不在範圍內
 			{
 				event.reply(JsonHandle.getString(userID, "connect_four.must_be_in_range")).setEphemeral(true).queue();
 				return;
@@ -141,7 +134,7 @@ public class ConnectFourCommand extends HasSubcommands
 				return;
 			}
 
-			String playerMove = connectFour.getBoard(); //記錄下目前玩家動過後的棋盤
+			String playerMove = connectFour.getCurrent(); //記錄下目前玩家動過後的棋盤
 
 			if (connectFour.aiPlace()) //如果機器人贏了
 			{
@@ -157,7 +150,7 @@ public class ConnectFourCommand extends HasSubcommands
 			}
 
 			event.reply(JsonHandle.getString(userID, "connect_four.your_move") + playerMove +
-							JsonHandle.getString(userID, "connect_four.bot_s_move") + connectFour.getBoard() + "\n</connect_four play:1142380307509690458>")
+							JsonHandle.getString(userID, "connect_four.bot_s_move") + connectFour.getCurrent() + "\n</connect_four play:1142380307509690458>")
 					.setEphemeral(true)
 					.queue();
 		}

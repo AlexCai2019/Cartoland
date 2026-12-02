@@ -16,20 +16,14 @@ public class LightOutCommand extends HasSubcommands
 	public LightOutCommand(MiniGame.MiniGameMap games)
 	{
 		super(4);
-		subcommands.put(START, event ->
+
+		subcommands.put(START, new StartGameSubcommand(games)
 		{
-			long userID = event.getUser().getIdLong();
-			MiniGame playing = games.get(userID);
-			if (playing != null) //已經有在玩遊戲
+			@Override
+			protected MiniGame getNewGame(SlashCommandInteractionEvent event)
 			{
-				event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing.gameName() + ".name")))
-						.setEphemeral(true)
-						.queue();
-				return;
+				return new LightOutGame();
 			}
-			LightOutGame newGame = new LightOutGame();
-			event.reply(JsonHandle.getString(userID, "light_out.start") + newGame.getBoard()).queue();
-			games.put(userID, newGame);
 		});
 
 		subcommands.put(FLIP, new FlipSubcommand(games));
@@ -49,8 +43,8 @@ public class LightOutCommand extends HasSubcommands
 
 			//已經有在玩遊戲
 			event.reply(playing instanceof LightOutGame lightOut ? //是在玩關燈遊戲
-							lightOut.getBoard() :
-							JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing.gameName() + ".name")))
+							lightOut.getCurrent() :
+							JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
 					.setEphemeral(true)
 					.queue();
 		});
@@ -66,17 +60,17 @@ public class LightOutCommand extends HasSubcommands
 			}
 			if (!(playing instanceof LightOutGame lightOut))
 			{
-				event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing.gameName() + ".name")))
+				event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
 						.setEphemeral(true)
 						.queue();
 				return;
 			}
 			games.remove(event.getUser().getIdLong());
-			event.reply(JsonHandle.getString(userID, "light_out.gave_up") + lightOut.getBoard()).queue();
+			event.reply(JsonHandle.getString(userID, "light_out.gave_up") + lightOut.getCurrent()).queue();
 		});
 	}
 
-	private static class FlipSubcommand extends GameSubcommand
+	private static class FlipSubcommand extends PlayGameSubcommand
 	{
 		private FlipSubcommand(MiniGame.MiniGameMap games)
 		{
@@ -98,7 +92,7 @@ public class LightOutCommand extends HasSubcommands
 			}
 			if (!(playing instanceof LightOutGame lightOut))
 			{
-				event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing.gameName() + ".name")))
+				event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
 						.setEphemeral(true)
 						.queue();
 				return;
@@ -115,11 +109,11 @@ public class LightOutCommand extends HasSubcommands
 
 			if (lightOut.flip(row, column)) //翻面之後贏了
 			{
-				gameOver(event, "You won!\n" + lightOut.getBoard());
+				gameOver(event, "You won!\n" + lightOut.getCurrent());
 				return;
 			}
 
-			event.reply(lightOut.getBoard()).setEphemeral(true).queue();
+			event.reply(lightOut.getCurrent()).setEphemeral(true).queue();
 		}
 	}
 }

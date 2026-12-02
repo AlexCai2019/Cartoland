@@ -66,6 +66,10 @@
             <name>LongHiTW</name>
             <url>https://github.com/LongHiTW</url>
         </contributor>
+        <contributor>
+            <name>TWME-TW</name>
+            <url>https://github.com/TWME-TW</url>
+        </contributor>
     </contributors>
 
     <dependencies>

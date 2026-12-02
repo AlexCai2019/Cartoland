@@ -48,9 +48,15 @@ public class ConnectFourGame extends MiniGame
 	}
 
 	@Override
-	public String gameName()
+	public String toString()
 	{
 		return "connect_four";
+	}
+
+	@Override
+	public String getCurrent()
+	{
+		return boardBuilder.toString();
 	}
 
 	private void updateBoardString(char symbol, int row, int column)
@@ -61,12 +67,7 @@ public class ConnectFourGame extends MiniGame
 				, symbol);
 	}
 
-	public String getBoard()
-	{
-		return boardBuilder.toString();
-	}
-
-	public boolean isInBounds(int column)
+	public static boolean isInBounds(int column)
 	{
 		return 0 <= column && column < COLUMNS;
 	}

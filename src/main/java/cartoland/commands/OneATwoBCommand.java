@@ -29,21 +29,14 @@ public class OneATwoBCommand extends HasSubcommands
 	public OneATwoBCommand(MiniGame.MiniGameMap games)
 	{
 		super(3);
-		subcommands.put(START, event ->
-		{
-			long userID = event.getUser().getIdLong();
-			MiniGame playing = games.get(userID);
-			if (playing != null) //已經有在玩遊戲 還用start
-			{
-				event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing.gameName() + ".name")))
-						.setEphemeral(true)
-						.queue();
-				return;
-			}
 
-			//沒有在玩遊戲 開始1A2B
-			event.reply(JsonHandle.getString(userID, "one_a_two_b.start")).queue();
-			games.put(userID, new OneATwoBGame());
+		subcommands.put(START, new StartGameSubcommand(games)
+		{
+			@Override
+			protected MiniGame getNewGame(SlashCommandInteractionEvent event)
+			{
+				return new OneATwoBGame();
+			}
 		});
 
 		subcommands.put(PLAY, new PlaySubcommand(games));
@@ -59,7 +52,7 @@ public class OneATwoBCommand extends HasSubcommands
 			}
 			if (!(playing instanceof OneATwoBGame oneATwoB))
 			{
-				event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing.gameName() + ".name")))
+				event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
 						.setEphemeral(true)
 						.queue();
 				return;
@@ -76,7 +69,7 @@ public class OneATwoBCommand extends HasSubcommands
 	 * @since 2.1
 	 * @author Alex Cai
 	 */
-	private static class PlaySubcommand extends GameSubcommand
+	private static class PlaySubcommand extends PlayGameSubcommand
 	{
 		private PlaySubcommand(MiniGame.MiniGameMap games)
 		{
@@ -99,7 +92,7 @@ public class OneATwoBCommand extends HasSubcommands
 			//已經有在玩遊戲
 			if (!(playing instanceof OneATwoBGame oneATwoB)) //不是在玩1A2B
 			{
-				event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing.gameName() + ".name")))
+				event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
 						.setEphemeral(true)
 						.queue();
 				return;
@@ -121,7 +114,7 @@ public class OneATwoBCommand extends HasSubcommands
 				return;
 			}
 
-			String shouldReply = String.format("%0" + OneATwoBGame.ANSWER_LENGTH + "d", answer) + " = " + ab[0] + " A " + ab[1] + " B";
+			String shouldReply = String.format("%0" + OneATwoBGame.ANSWER_LENGTH + "d", answer) + " = " + oneATwoB.getCurrent();
 			if (ab[0] != OneATwoBGame.ANSWER_LENGTH)//沒有猜出ANSWER_LENGTH個A 遊戲繼續
 			{
 				event.reply(shouldReply + "\n</one_a_two_b play:1102681768840138941>").setEphemeral(true).queue();

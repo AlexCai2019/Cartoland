@@ -35,27 +35,36 @@ public class LightOutGame extends MiniGame
 
 	private final boolean[][] board = new boolean[ROWS][COLUMNS]; //true為開啟 false為關閉
 	private final StringBuilder boardBuilder = new StringBuilder(BOARD_TEMPLATE); //從棋盤範本建立棋盤字串
-	private int onCount = INITIAL_LIGHTS; //on的格數
+	private int onCount = 0; //on的格數 預設沒有亮著的
 
 	public LightOutGame()
 	{
 		Algorithm.shuffle(PLACE_ON); //洗牌 藉此隨機選出要點亮的格子
-		byte light;
-		for (light = 0; light < INITIAL_LIGHTS; light++) //取出前INITIAL_LIGHTS項 作為要點亮的格子
-		{
-			byte row = PLACE_ON[light][0],
-				column = PLACE_ON[light][1];
-			board[row][column] = true; //設為點亮
-			updateBoardString(ON, row, column);
-		}
-		for (; light < PLACE_ON.length; light++)
-			board[PLACE_ON[light][0]][PLACE_ON[light][1]] = false; //剩下的就設為關閉
+		for (int r = 0; r < ROWS; r++)
+			for (int c = 0; c < COLUMNS; c++)
+				board[r][c] = false; //首先整個棋盤都是暗的
+		for (byte light = 0; light < INITIAL_LIGHTS; light++) //取出前INITIAL_LIGHTS項 作為要點亮的格子
+			internalFlip(PLACE_ON[light][0], PLACE_ON[light][1]); //設為點亮
 	}
 
 	@Override
-	public String gameName()
+	public String toString()
 	{
 		return "light_out";
+	}
+
+	@Override
+	public String getCurrent()
+	{
+		return boardBuilder.toString();
+	}
+
+	private void updateBoardString(char symbol, int row, int column)
+	{
+		boardBuilder.setCharAt(4 + (CHARACTERS_IN_A_ROW << 1) + //首先排除掉前面的```\n以及上面那兩列
+						row * (CHARACTERS_IN_A_ROW << 1) + //在第幾列 就忽略幾列的橫線和棋盤內容
+						4 * (column + 1) + 1 //每一項都是前一項 + 1 這個等差數列是從1開始的
+				, symbol);
 	}
 
 	public static boolean isInBounds(int row, int column)
@@ -83,23 +92,17 @@ public class LightOutGame extends MiniGame
 	private void internalFlip(int row, int column)
 	{
 		boolean isOnAfterFlip = board[row][column] = !board[row][column]; //翻轉
+		char result;
 		if (isOnAfterFlip) //如果翻轉後變成on
+		{
+			result = ON;
 			onCount++; //增加
+		}
 		else //反之
+		{
+			result = OFF;
 			onCount--; //減少
-		updateBoardString(isOnAfterFlip ? ON : OFF, row, column); //更新board陣列 同時更新棋盤字串
-	}
-
-	private void updateBoardString(char symbol, int row, int column)
-	{
-		boardBuilder.setCharAt(4 + (CHARACTERS_IN_A_ROW << 1) + //首先排除掉前面的```\n以及上面那兩列
-						row * (CHARACTERS_IN_A_ROW << 1) + //在第幾列 就忽略幾列的橫線和棋盤內容
-						4 * (column + 1) + 1 //每一項都是前一項 + 1 這個等差數列是從1開始的
-				, symbol);
-	}
-
-	public String getBoard()
-	{
-		return boardBuilder.toString();
+		}
+		updateBoardString(result, row, column); //更新board陣列 同時更新棋盤字串
 	}
 }

@@ -98,10 +98,11 @@ public final class AddCommands
 								.setDescriptionLocalization(CHINESE_TAIWAN, "伺服器")
 								.setDescriptionLocalization(CHINESE_CHINA, "服务器")
 								.addChoices(
+										new Command.Choice("Axiom", "axiom"),
+										new Command.Choice("Blockbench", "blockbench"),
 										new Command.Choice("Cartoland", "cartoland"),
 										new Command.Choice("Minecraft Commands", "minecraft_commands"),
-										new Command.Choice("Spyglass", "spyglass"),
-										new Command.Choice("Blockbench", "blockbench"))),
+										new Command.Choice("Spyglass", "spyglass"))),
 
 			Commands.slash(HELP, "Get help with bot commands")
 					.setDescriptionLocalization(CHINESE_TAIWAN, "獲得機器人指令的介紹")

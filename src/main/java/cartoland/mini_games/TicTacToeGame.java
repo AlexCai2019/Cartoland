@@ -75,9 +75,22 @@ public class TicTacToeGame extends MiniGame
 	}
 
 	@Override
-	public String gameName()
+	public String toString()
 	{
 		return "tic_tac_toe";
+	}
+
+	/**
+	 * Get the current board.
+	 *
+	 * @return The current board. Displayed as Discord code block.
+	 * @since 2.0
+	 * @author Alex Cai
+	 */
+	@Override
+	public String getCurrent()
+	{
+		return boardBuilder.toString();
 	}
 
 	/**
@@ -127,18 +140,6 @@ public class TicTacToeGame extends MiniGame
 		recordBuilder.append(boardBuilder, 3, boardBuilder.length() - 3).append('\n');
 		spaces--; //空棋盤少一格
 		return round++ > 2 && checkWin(CROSS); //進行到第三回合才有可能有輸贏
-	}
-
-	/**
-	 * Get the current board.
-	 *
-	 * @return The current board. Displayed as Discord code block.
-	 * @since 2.0
-	 * @author Alex Cai
-	 */
-	public String getBoard()
-	{
-		return boardBuilder.toString();
 	}
 
 	private void updateNotPlaced()

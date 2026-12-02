@@ -37,12 +37,18 @@ public class OneATwoBGame extends MiniGame
 	}
 
 	@Override
-	public String gameName()
+	public String toString()
 	{
 		return "one_a_two_b";
 	}
 
-	private final int[] ab = new int[2];
+	@Override
+	public String getCurrent()
+	{
+		return ab[0] + " A " + ab[1] + " B";
+	}
+
+	private final int[] ab = { 0,0 };
 
 	public int[] calculateAAndB(int input)
 	{

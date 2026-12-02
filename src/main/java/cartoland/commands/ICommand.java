@@ -1,6 +1,7 @@
 package cartoland.commands;
 
 import cartoland.mini_games.MiniGame;
+import cartoland.utilities.JsonHandle;
 import cartoland.utilities.TimerHandle;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
@@ -105,13 +106,53 @@ abstract class GameSubcommand implements ICommand
 	{
 		this.games = games;
 	}
+}
+
+abstract class StartGameSubcommand extends GameSubcommand
+{
+	protected StartGameSubcommand(MiniGame.MiniGameMap games)
+	{
+		super(games);
+	}
+
+	@Override
+	public void commandProcess(SlashCommandInteractionEvent event)
+	{
+		long userID = event.getUser().getIdLong();
+		MiniGame playing = games.get(userID);
+		if (playing != null) //已經有在玩遊戲
+		{
+			event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
+					.setEphemeral(true)
+					.queue();
+			return;
+		}
+
+		//沒在玩遊戲 開始遊戲
+		MiniGame newGame = getNewGame(event);
+		event.reply(JsonHandle.getString(userID, newGame + ".start") + newGame.getCurrent()).queue();
+		games.put(userID, newGame); //紀錄正在玩的遊戲
+	}
+
+	abstract protected MiniGame getNewGame(SlashCommandInteractionEvent event);
+}
+
+abstract class PlayGameSubcommand extends GameSubcommand
+{
+	protected PlayGameSubcommand(MiniGame.MiniGameMap games)
+	{
+		super(games);
+	}
 
 	protected void gameOver(SlashCommandInteractionEvent event, String replyMessage)
 	{
+		event.deferReply().queue(); //處理檔案恐怕需要時間
 		User user = event.getUser();
 		MiniGame game = games.remove(user.getIdLong()); //從小遊戲們當中移除玩家
-		int[] time = TimerHandle.getTime();
-		event.reply(replyMessage) //回覆訊息
+		int[] time = TimerHandle.getTime(); // { hour,minute,second }
+
+		event.getHook()
+			.sendMessage(replyMessage) //回覆訊息
 			.addFiles(FileUpload.fromData(game.getRecord().getBytes(), //附上紀錄
 					user.getEffectiveName() + '_' + TimerHandle.getDateString() + '_' + String.format("%02d%02d%02d", time[0], time[1], time[2]) + ".txt"))
 			.queue(); //傳送最終結果並上傳紀錄

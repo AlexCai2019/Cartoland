@@ -23,12 +23,14 @@ public abstract class MiniGame
 
 	protected final StringBuilder recordBuilder = new StringBuilder(); //遊玩紀錄
 
-	public abstract String gameName();
+	public abstract String toString();
 
 	public String getRecord()
 	{
 		return recordBuilder.toString();
 	}
+
+	public abstract String getCurrent();
 
 	public static class MiniGameMap extends java.util.HashMap<Long, MiniGame> {}
 }

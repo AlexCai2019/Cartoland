@@ -194,7 +194,7 @@ public class JiraCommand implements ICommand, IMaybeMap
 	}
 
 	private static final int DESCRIPTION_LENGTH = MessageEmbed.DESCRIPTION_MAX_LENGTH >> 3;
-	private void interpretDescription(StringBuilder builder, List<?> content)
+	private boolean interpretDescription(StringBuilder builder, List<?> content)
 	{
 		for (Object o : content)
 		{
@@ -202,7 +202,7 @@ public class JiraCommand implements ICommand, IMaybeMap
 			if (builderLength >= DESCRIPTION_LENGTH) //字不要太多
 			{
 				builder.append('…');
-				return;
+				return false;
 			}
 
 			String type = maybeMapGet(o, "type"); //有各種type
@@ -221,40 +221,58 @@ public class JiraCommand implements ICommand, IMaybeMap
 						default -> builder.append("### "); //用#代表是幾階標題
 					}
 					if (map.get("content") instanceof List<?> innerContent) //裡面還有content
-						interpretDescription(builder, innerContent);
-					builder.append('\n'); //標題要換行
+					{
+						if (interpretDescription(builder, innerContent)) //解析後還有空間
+							builder.append('\n'); //標題要換行
+						else //沒空間了
+							return false;
+					}
 					break;
 
 				case "paragraph": //是內文
 					if (map.get("content") instanceof List<?> innerContent) //裡面還有content
-						interpretDescription(builder, innerContent);
-					builder.append('\n'); //內文要換行
+					{
+						if (interpretDescription(builder, innerContent)) //解析後還有空間
+							builder.append('\n'); //內文要換行
+						else //沒空間了
+							return false;
+					}
 					break;
 
 				case "text": //是文字
 					String text = map.get("text").toString(); //目前這個大括號的文字
 					if (map.get("marks") instanceof List<?> marks) //可能會有標記
-						textMark(builder, text, marks); //標記處理方法
-					else //只是普通的文字
 					{
-						if (builderLength + text.length() > DESCRIPTION_LENGTH) //字太多了
-							builder.append(text, 0, DESCRIPTION_LENGTH - builderLength);
-						else
-							builder.append(text);
+						textMark(builder, text, marks); //標記處理方法
+						break;
 					}
+
+					//只是普通的文字
+					if (builderLength + text.length() > DESCRIPTION_LENGTH) //字太多了
+						builder.append(text, 0, DESCRIPTION_LENGTH - builderLength);
+					else
+						builder.append(text);
 					break;
 
 				case "codeBlock": //是程式碼區塊
 					builder.append("\n```").append(maybeMapGet(map.get("attrs"), "language")).append('\n'); //code block語言
 					if (map.get("content") instanceof List<?> innerContent) //裡面還有content
-						interpretDescription(builder, innerContent);
-					builder.append("\n```\n");
+					{
+						if (interpretDescription(builder, innerContent)) //解析後還有空間
+							builder.append("\n```\n");
+						else //沒空間了
+						{
+							builder.append("\n```");
+							return false;
+						}
+					}
 					break;
 
 				case "blockquote": //是引言
 					builder.append("> ");
 					if (map.get("content") instanceof List<?> innerContent) //裡面還有content
-						interpretDescription(builder, innerContent);
+						if (!interpretDescription(builder, innerContent))
+							return false;
 					break;
 
 				case "mention":
@@ -274,27 +292,33 @@ public class JiraCommand implements ICommand, IMaybeMap
 						{
 							builder.append(num).append(". "); //1. 內文
 							num++; //雖然其實不加應該也可以
-							interpretDescription(builder, maybeMapGet(listItem, "content", Collections.emptyList(), List.class)); //內文送進去分析
+							if (!interpretDescription(builder, maybeMapGet(listItem, "content", Collections.emptyList(), List.class))) //內文送進去分析
+								return false;
 						}
 					}
 					break;
+
 				case "bulletList": //無序清單
 					if (map.get("content") instanceof List<?> innerContent) //裡面還有content
 					{
 						for (Object listItem : innerContent)
 						{
 							builder.append("- "); //- 內文
-							interpretDescription(builder, maybeMapGet(listItem, "content", Collections.emptyList(), List.class)); //內文送進去分析
+							if (!interpretDescription(builder, maybeMapGet(listItem, "content", Collections.emptyList(), List.class))) //內文送進去分析
+								return false;
 						}
 					}
 					break;
 
 				case "listItem":
 					if (map.get("content") instanceof List<?> innerContent) //裡面還有content
-						interpretDescription(builder, innerContent);
+						if (!interpretDescription(builder, innerContent))
+							return false;
 					break;
 			}
 		}
+
+		return true; //還有餘裕
 	}
 
 	private final Stack<String> prefix = new Stack<>();

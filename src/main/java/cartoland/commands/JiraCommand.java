@@ -133,18 +133,19 @@ public class JiraCommand implements ICommand, IMaybeMap
 		else
 			bugEmbed.addField("", "", true);
 
-		StringBuilder description = new StringBuilder();
-		interpretDescription(description, maybeMapGet(bugInfo.get("description"), "content", Collections.emptyList(), List.class)); //解析description
-		bugEmbed.appendDescription(description) //放進description
+		StringBuilder description = new StringBuilder(); //bug描述
+		boolean isInRange = interpretDescription(description, maybeMapGet(bugInfo.get("description"), "content", Collections.emptyList(), List.class)); //解析description
+		bugEmbed.appendDescription(isInRange ? description : description.append('…')) //放進description
 				.setFooter(switch (bugProject) //縮圖會根據MC、MCPE等等做出改變
 				{
+					case "MC" -> "Minecraft: Java Edition";
 					case "MCPE" -> "Minecraft: Bedrock Edition";
 					case "MCD2" -> "Minecraft Dungeons II";
 					case "MCL" -> "Minecraft Launcher";
 					case "REALMS" -> "Minecraft Realms";
 					case "WEB" -> "Mojang Web Experiences & Services";
 					case "BDS" -> "Bedrock Dedicated Server";
-					default -> "Minecraft: Java Edition";
+					default -> bugProject;
 				}, "https://mojira.dev/static/projects/" + bugProject + ".png")
 				.setTimestamp(timeValue(bugInfo.get("created")));
 
@@ -200,10 +201,7 @@ public class JiraCommand implements ICommand, IMaybeMap
 		{
 			int builderLength = builder.length();
 			if (builderLength >= DESCRIPTION_LENGTH) //字不要太多
-			{
-				builder.append('…');
 				return false;
-			}
 
 			String type = maybeMapGet(o, "type"); //有各種type
 			if (type.isEmpty()) //是空的 或者 o不是map
@@ -243,19 +241,24 @@ public class JiraCommand implements ICommand, IMaybeMap
 					String text = map.get("text").toString(); //目前這個大括號的文字
 					if (map.get("marks") instanceof List<?> marks) //可能會有標記
 					{
-						textMark(builder, text, marks); //標記處理方法
-						break;
+						if (textMark(builder, text, marks)) //標記處理方法
+							break;
+						else //太長了
+							return false;
 					}
 
 					//只是普通的文字
 					if (builderLength + text.length() > DESCRIPTION_LENGTH) //字太多了
+					{
 						builder.append(text, 0, DESCRIPTION_LENGTH - builderLength);
+						return false;
+					}
 					else
 						builder.append(text);
 					break;
 
 				case "codeBlock": //是程式碼區塊
-					builder.append("\n```").append(maybeMapGet(map.get("attrs"), "language")).append('\n'); //code block語言
+					builder.append("```").append(maybeMapGet(map.get("attrs"), "language")).append('\n'); //code block語言
 					if (map.get("content") instanceof List<?> innerContent) //裡面還有content
 					{
 						if (interpretDescription(builder, innerContent)) //解析後還有空間
@@ -277,7 +280,19 @@ public class JiraCommand implements ICommand, IMaybeMap
 
 				case "mention":
 				case "emoji":
-					builder.append(maybeMapGet(map.get("attrs"), "text"));
+					builder.append(maybeMapGet(map.get("attrs"), "text")); //:smile:
+					break;
+
+				case "inlineCard":
+					String url = maybeMapGet(map.get("attrs"), "url"); //https://mojira.atlassian.net/browse/MC-87984
+					if (url.startsWith("https://mojira.atlassian.net/browse/"))
+					{
+						int urlLength = url.length(); //子字串結束index
+						builder.append('[').append(url, 36, urlLength).append("](") //"https://mojira.atlassian.net/browse/".length() == 36
+							.append("https://mojira.dev/").append(url, 36, urlLength).append(')');
+					}
+					else //不是bug連結
+						builder.append(url); //直接顯示
 					break;
 
 				case "hardBreak":
@@ -291,7 +306,7 @@ public class JiraCommand implements ICommand, IMaybeMap
 						for (Object listItem : innerContent)
 						{
 							builder.append(num).append(". "); //1. 內文
-							num++; //雖然其實不加應該也可以
+							num++; //雖然其實不加應該也可以 畢竟是markdown
 							if (!interpretDescription(builder, maybeMapGet(listItem, "content", Collections.emptyList(), List.class))) //內文送進去分析
 								return false;
 						}
@@ -323,10 +338,11 @@ public class JiraCommand implements ICommand, IMaybeMap
 
 	private final Stack<String> prefix = new Stack<>();
 	private final Queue<String> suffix = new ArrayDeque<>();
-	private void textMark(StringBuilder builder, String text, Object mark)
+	private boolean textMark(StringBuilder builder, String text, Object mark)
 	{
 		int builderLength = builder.length();
-		String truncate = builderLength + text.length() > DESCRIPTION_LENGTH ? text.substring(0, DESCRIPTION_LENGTH - builderLength) : text;
+		boolean isInRange = builderLength + text.length() > DESCRIPTION_LENGTH;
+		String truncate = isInRange ? text.substring(0, DESCRIPTION_LENGTH - builderLength) : text;
 		switch (maybeMapGet(mark, "type")) //mark裡的type
 		{
 			case "strong" -> builder.append("**").append(truncate).append("**"); //是粗體
@@ -336,20 +352,18 @@ public class JiraCommand implements ICommand, IMaybeMap
 								.append(maybeMapGet(maybeMapGet(mark, "attrs", Map.of(), Map.class), "href")).append(')');
 			default -> builder.append(truncate); //處理不了
 		}
+		return isInRange;
 	}
-	private void textMark(StringBuilder builder, String text, List<?> marks)
+	private boolean textMark(StringBuilder builder, String text, List<?> marks)
 	{
 		//也許用遞迴來做會更好看
 		//或許需要參數startIndex和endIndex
 		int marksCount = marks.size(); //可能有不只一個mark
 		if (marksCount == 0)
-			return;
+			return true;
 
 		if (marksCount == 1)
-		{
-			textMark(builder, text, marks.getFirst());
-			return;
-		}
+			return textMark(builder, text, marks.getFirst());
 
 		if (marksCount == 2)
 		{
@@ -367,9 +381,9 @@ public class JiraCommand implements ICommand, IMaybeMap
 				}
 				default -> later = "";
 			}
-			textMark(builder, text, marks.getLast()); //裡面那層
+			boolean isInRange = textMark(builder, text, marks.getLast()); //裡面那層
 			builder.append(later); //最後結束外面那層
-			return;
+			return isInRange;
 		}
 
 		//marksCount > 2
@@ -404,9 +418,17 @@ public class JiraCommand implements ICommand, IMaybeMap
 		//組合起來
 		while (!prefix.isEmpty())
 			builder.append(prefix.pop());
-		builder.append(text);
+
+		int builderLength = builder.length();
+		boolean isInRange = builderLength + text.length() > DESCRIPTION_LENGTH; //是否沒有太長
+		if (isInRange)
+			builder.append(text);
+		else
+			builder.append(text, 0, DESCRIPTION_LENGTH - builderLength);
+
 		while (!suffix.isEmpty())
 			builder.append(suffix.poll());
 
+		return isInRange;
 	}
 }

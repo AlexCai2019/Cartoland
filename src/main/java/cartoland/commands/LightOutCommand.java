@@ -49,24 +49,26 @@ public class LightOutCommand extends HasSubcommands
 					.queue();
 		});
 
-		subcommands.put(GIVE_UP, event ->
+		subcommands.put(GIVE_UP, new PlayGameSubcommand(games)
 		{
-			long userID = event.getUser().getIdLong();
-			MiniGame playing = games.get(userID);
-			if (playing == null)
+			@Override
+			public void commandProcess(SlashCommandInteractionEvent event)
 			{
-				event.reply(JsonHandle.getString(userID, "mini_game.no_game_gave_up")).queue();
-				return;
+				long userID = event.getUser().getIdLong();
+				MiniGame playing = games.get(userID);
+				if (playing == null) //沒有在玩遊戲 但還是使用了/light_out give_up
+				{
+					event.reply(JsonHandle.getString(userID, "mini_game.no_game_gave_up")).setEphemeral(true).queue();
+					return;
+				}
+
+				if (playing instanceof LightOutGame) //是在玩關燈遊戲
+					gameOver(event, JsonHandle.getString(userID, "light_out.gave_up")); //遊戲結束
+				else
+					event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
+							.setEphemeral(true)
+							.queue();
 			}
-			if (!(playing instanceof LightOutGame lightOut))
-			{
-				event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
-						.setEphemeral(true)
-						.queue();
-				return;
-			}
-			games.remove(event.getUser().getIdLong());
-			event.reply(JsonHandle.getString(userID, "light_out.gave_up") + lightOut.getCurrent()).queue();
 		});
 	}
 
@@ -90,7 +92,7 @@ public class LightOutCommand extends HasSubcommands
 						.queue();
 				return;
 			}
-			if (!(playing instanceof LightOutGame lightOut))
+			if (!(playing instanceof LightOutGame lightOut)) //不是在玩關燈遊戲
 			{
 				event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
 						.setEphemeral(true)
@@ -101,7 +103,7 @@ public class LightOutCommand extends HasSubcommands
 			int row = event.getOption("row", 1, OptionMapping::getAsInt) - 1;
 			int column = event.getOption("column", 1, OptionMapping::getAsInt) - 1;
 
-			if (!LightOutGame.isInBounds(row, column))
+			if (!LightOutGame.isInBounds(row, column)) //範圍錯誤
 			{
 				event.reply("The arguments are not in bounds!").setEphemeral(true).queue();
 				return;
@@ -113,6 +115,7 @@ public class LightOutCommand extends HasSubcommands
 				return;
 			}
 
+			//遊戲繼續進行中
 			event.reply(lightOut.getCurrent()).setEphemeral(true).queue();
 		}
 	}

@@ -4,7 +4,7 @@ import cartoland.utilities.Algorithm;
 
 public class LightOutGame extends MiniGame
 {
-	private static final char ON = '▫';
+	private static final char ON = '⬜';
 	private static final char OFF = '▪';
 	private static final byte ROWS = 5;
 	private static final byte COLUMNS = 5;
@@ -23,10 +23,11 @@ public class LightOutGame extends MiniGame
 		//建立棋盤範本
 		for (column = 1; column <= COLUMNS; column++)
 			BOARD_TEMPLATE.append("| ").append(column).append(' ');
-		String separateRow = "-".repeat(CHARACTERS_IN_A_ROW - 1); //中間的橫槓
 		for (row = 1; row <= ROWS; row++)
 		{
-			BOARD_TEMPLATE.append('\n').append(separateRow).append("\n ").append(row).append(' ');
+			BOARD_TEMPLATE.append('\n')
+					.repeat("-", CHARACTERS_IN_A_ROW - 1) //中間的橫槓
+					.append("\n ").append(row).append(' ');
 			for (column = 1; column <= COLUMNS; column++)
 				BOARD_TEMPLATE.append("| " + OFF + ' ');
 		}
@@ -44,7 +45,7 @@ public class LightOutGame extends MiniGame
 			for (int c = 0; c < COLUMNS; c++)
 				board[r][c] = false; //首先整個棋盤都是暗的
 		for (byte light = 0; light < INITIAL_LIGHTS; light++) //取出前INITIAL_LIGHTS項 作為要點亮的格子
-			internalFlip(PLACE_ON[light][0], PLACE_ON[light][1]); //設為點亮
+			flip(PLACE_ON[light][0], PLACE_ON[light][1]); //設為點亮並影響周圍格子
 	}
 
 	@Override
@@ -57,14 +58,6 @@ public class LightOutGame extends MiniGame
 	public String getCurrent()
 	{
 		return boardBuilder.toString();
-	}
-
-	private void updateBoardString(char symbol, int row, int column)
-	{
-		boardBuilder.setCharAt(4 + (CHARACTERS_IN_A_ROW << 1) + //首先排除掉前面的```\n以及上面那兩列
-						row * (CHARACTERS_IN_A_ROW << 1) + //在第幾列 就忽略幾列的橫線和棋盤內容
-						4 * (column + 1) + 1 //每一項都是前一項 + 1 這個等差數列是從1開始的
-				, symbol);
 	}
 
 	public static boolean isInBounds(int row, int column)
@@ -85,8 +78,8 @@ public class LightOutGame extends MiniGame
 
 	private void safeFlip(int row, int column)
 	{
-		if (isInBounds(row, column))
-			internalFlip(row, column);
+		if (isInBounds(row, column)) //如果在範圍內
+			internalFlip(row, column); //直接翻
 	}
 
 	private void internalFlip(int row, int column)
@@ -103,6 +96,11 @@ public class LightOutGame extends MiniGame
 			result = OFF;
 			onCount--; //減少
 		}
-		updateBoardString(result, row, column); //更新board陣列 同時更新棋盤字串
+
+		//更新board陣列 同時更新棋盤字串
+		boardBuilder.setCharAt(4 + (CHARACTERS_IN_A_ROW << 1) + //首先排除掉前面的```\n以及上面那兩列
+						row * (CHARACTERS_IN_A_ROW << 1) + //在第幾列 就忽略幾列的橫線和棋盤內容
+						4 * (column + 1) + 1 //每一項都是前一項 + 1 這個等差數列是從1開始的
+				, result);
 	}
 }

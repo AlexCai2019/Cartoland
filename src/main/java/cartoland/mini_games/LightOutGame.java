@@ -4,8 +4,8 @@ import cartoland.utilities.Algorithm;
 
 public class LightOutGame extends MiniGame
 {
-	private static final char ON = '⬜';
-	private static final char OFF = '▪';
+	private static final char ON = 'O';
+	private static final char OFF = 'X';
 	private static final byte ROWS = 5;
 	private static final byte COLUMNS = 5;
 	private static final byte INITIAL_LIGHTS = 5; //初始會點亮的格子

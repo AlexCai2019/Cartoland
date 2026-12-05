@@ -336,7 +336,7 @@
 	"connect_four.your_move": "你的落子：\n",
 	"connect_four.bot_s_move": "機器人的落子：\n",
 	"light_out.name": "關燈遊戲",
-	"light_out.start": "開始一場關燈遊戲！目標是讓棋盤裡只有▪。輸入 </light_out flip:1211761952276217856>` <橫列> <直行>` 進行一次落子\n",
+	"light_out.start": "開始一場關燈遊戲！目標是讓棋盤裡只有X。輸入 </light_out flip:1211761952276217856>` <橫列> <直行>` 進行一次落子\n",
 	"light_out.gave_up": "你放棄了！\n",
 	"clear_message.wrong_place": "請在群組內使用此指令！",
 	"clear_message.no_permission": "你沒有清除訊息的權限！",

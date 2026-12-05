@@ -473,7 +473,7 @@
 	"connect_four.your_move": "Your move:\n",
 	"connect_four.bot_s_move": "Bot's move:\n",
 	"light_out.name": "Light Out",
-	"light_out.start": "Start a game of Light Out! Your objective is to make the table full of ▪. Type </light_out flip:1211761952276217856>` <row> <column>` to make a move\n",
+	"light_out.start": "Start a game of Light Out! Your goal is to make the table full of X. Type </light_out flip:1211761952276217856>` <row> <column>` to make a move\n",
 	"light_out.gave_up": "You gave up!\n",
 	"clear_message.wrong_place": "Please use this in a server!",
 	"clear_message.no_permission": "You don't have the permission to clear message!",

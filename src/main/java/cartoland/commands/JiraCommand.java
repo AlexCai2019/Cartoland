@@ -50,7 +50,7 @@ public class JiraCommand implements ICommand, IMaybeMap
 			return;
 		}
 
-		String bugProject = bugID.split("-")[0]; //MC、MCPE等等
+		String bugProject = bugID.substring(0, bugID.indexOf('-')); //MC、MCPE等等
 
 		HttpRequest request = HttpRequest.newBuilder()
 				.uri(URI.create("https://bugs.mojang.com/api/jql-search-post"))
@@ -68,8 +68,8 @@ public class JiraCommand implements ICommand, IMaybeMap
 			return; //失敗就結束
 		}
 
-		int statusCode = response.statusCode();
-		if (statusCode != 200 && statusCode != 201) //狀態失敗
+		int statusCode = response.statusCode(); //通常是201
+		if (statusCode != 201 && statusCode != 200) //狀態失敗
 		{
 			hook.sendMessage(JsonHandle.getString(userID, "jira.no_bug", bugID)).setEphemeral(true).queue();
 			return;
@@ -218,27 +218,19 @@ public class JiraCommand implements ICommand, IMaybeMap
 						case 2 -> builder.append("## ");
 						default -> builder.append("### "); //用#代表是幾階標題
 					}
-					if (map.get("content") instanceof List<?> innerContent) //裡面還有content
-					{
-						if (interpretDescription(builder, innerContent)) //解析後還有空間
-							builder.append('\n'); //標題要換行
-						else //沒空間了
-							return false;
-					}
-					break;
-
+					//接下來直接接paragraph的邏輯
 				case "paragraph": //是內文
 					if (map.get("content") instanceof List<?> innerContent) //裡面還有content
 					{
 						if (interpretDescription(builder, innerContent)) //解析後還有空間
-							builder.append('\n'); //內文要換行
+							builder.append('\n'); //標題或內文要換行
 						else //沒空間了
 							return false;
 					}
 					break;
 
 				case "text": //是文字
-					String text = map.get("text").toString(); //目前這個大括號的文字
+					String text = String.valueOf(map.get("text")); //目前這個大括號的文字
 					if (map.get("marks") instanceof List<?> marks) //可能會有標記
 					{
 						if (textMark(builder, text, marks)) //標記處理方法
@@ -269,13 +261,6 @@ public class JiraCommand implements ICommand, IMaybeMap
 							return false;
 						}
 					}
-					break;
-
-				case "blockquote": //是引言
-					builder.append("> ");
-					if (map.get("content") instanceof List<?> innerContent) //裡面還有content
-						if (!interpretDescription(builder, innerContent))
-							return false;
 					break;
 
 				case "mention":
@@ -325,6 +310,9 @@ public class JiraCommand implements ICommand, IMaybeMap
 					}
 					break;
 
+				case "blockquote": //是引言
+					builder.append("> ");
+					//接下來直接接listItem的邏輯
 				case "listItem":
 					if (map.get("content") instanceof List<?> innerContent) //裡面還有content
 						if (!interpretDescription(builder, innerContent))
@@ -341,7 +329,7 @@ public class JiraCommand implements ICommand, IMaybeMap
 	private boolean textMark(StringBuilder builder, String text, Object mark)
 	{
 		int builderLength = builder.length();
-		boolean isInRange = builderLength + text.length() > DESCRIPTION_LENGTH;
+		boolean isInRange = builderLength + text.length() < DESCRIPTION_LENGTH;
 		String truncate = isInRange ? text.substring(0, DESCRIPTION_LENGTH - builderLength) : text;
 		switch (maybeMapGet(mark, "type")) //mark裡的type
 		{
@@ -354,6 +342,7 @@ public class JiraCommand implements ICommand, IMaybeMap
 		}
 		return isInRange;
 	}
+
 	private boolean textMark(StringBuilder builder, String text, List<?> marks)
 	{
 		//也許用遞迴來做會更好看

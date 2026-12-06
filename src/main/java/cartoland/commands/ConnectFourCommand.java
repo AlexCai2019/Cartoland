@@ -37,23 +37,13 @@ public class ConnectFourCommand extends HasSubcommands
 		//不要再想著用按鈕了 不能超過5個按鈕
 		subcommands.put(PLAY, new PlaySubcommand(games));
 
-		subcommands.put(BOARD, event ->
+		subcommands.put(BOARD, new ShowGameBoardSubcommand(games, "</connect_four start:1123462079546937485>")
 		{
-			long userID = event.getUser().getIdLong();
-			MiniGame playing = games.get(userID);
-
-			if (playing == null) //沒有在玩遊戲 但還是使用了/connect_four board
+			@Override
+			protected boolean isGame(MiniGame playing)
 			{
-				event.reply(JsonHandle.getString(userID, "mini_game.not_playing", "</connect_four start:1123462079546937485>"))
-						.setEphemeral(true).queue();
-				return;
+				return playing instanceof ConnectFourGame;
 			}
-
-			//已經有在玩遊戲
-			event.reply(playing instanceof ConnectFourGame connectFour ? //是在玩四子棋
-							connectFour.getCurrent() :
-							JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
-					.setEphemeral(true).queue();
 		});
 
 		subcommands.put(GIVE_UP, new PlayGameSubcommand(games)

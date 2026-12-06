@@ -28,23 +28,13 @@ public class LightOutCommand extends HasSubcommands
 
 		subcommands.put(FLIP, new FlipSubcommand(games));
 
-		subcommands.put(BOARD, event ->
+		subcommands.put(BOARD, new ShowGameBoardSubcommand(games, "</light_out start:1211761952276217856>")
 		{
-			long userID = event.getUser().getIdLong();
-			MiniGame playing = games.get(userID);
-
-			if (playing == null) //沒有在玩遊戲 但還是使用了/light_out board
+			@Override
+			protected boolean isGame(MiniGame playing)
 			{
-				event.reply(JsonHandle.getString(userID, "mini_game.not_playing", "</light_out start:1211761952276217856>"))
-						.setEphemeral(true).queue();
-				return;
+				return playing instanceof LightOutGame;
 			}
-
-			//已經有在玩遊戲
-			event.reply(playing instanceof LightOutGame lightOut ? //是在玩關燈遊戲
-							lightOut.getCurrent() :
-							JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
-					.setEphemeral(true).queue();
 		});
 
 		subcommands.put(GIVE_UP, new PlayGameSubcommand(games)

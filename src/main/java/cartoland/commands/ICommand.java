@@ -158,3 +158,31 @@ abstract class PlayGameSubcommand extends GameSubcommand
 			.queue(); //傳送最終結果並上傳紀錄
 	}
 }
+
+abstract class ShowGameBoardSubcommand extends PlayGameSubcommand
+{
+	private final String gameCommandFormat;
+
+	protected ShowGameBoardSubcommand(MiniGame.MiniGameMap games, String formattedCommand)
+	{
+		super(games);
+		gameCommandFormat = formattedCommand;
+	}
+
+	@Override
+	public void commandProcess(SlashCommandInteractionEvent event)
+	{
+		long userID = event.getUser().getIdLong();
+		MiniGame playing = games.get(userID);
+
+		if (playing == null) //沒有在玩遊戲 但還是使用了/mini_game board
+			event.reply(JsonHandle.getString(userID, "mini_game.not_playing", gameCommandFormat)).setEphemeral(true).queue();
+		else //已經有在玩遊戲
+			event.reply(isGame(playing) ? //是在玩指定的遊戲
+					playing.getCurrent() :
+					JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
+				.setEphemeral(true).queue();
+	}
+
+	abstract protected boolean isGame(MiniGame playing);
+}

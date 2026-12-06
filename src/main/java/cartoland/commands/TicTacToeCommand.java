@@ -36,23 +36,13 @@ public class TicTacToeCommand extends HasSubcommands
 
 		subcommands.put(PLAY, new PlaySubcommand(games));
 
-		subcommands.put(BOARD, event ->
+		subcommands.put(BOARD, new ShowGameBoardSubcommand(games, "</tic_tac_toe start:1123462079546937485>")
 		{
-			long userID = event.getUser().getIdLong();
-			MiniGame playing = games.get(userID);
-
-			if (playing == null) //沒有在玩遊戲 但還是使用了/tic_tac_toe board
+			@Override
+			protected boolean isGame(MiniGame playing)
 			{
-				event.reply(JsonHandle.getString(userID, "mini_game.not_playing", "</tic_tac_toe start:1123462079546937485>"))
-						.setEphemeral(true).queue();
-				return;
+				return playing instanceof TicTacToeGame;
 			}
-
-			//已經有在玩遊戲
-			event.reply(playing instanceof TicTacToeGame ticTacToe ? //是在玩井字遊戲
-							ticTacToe.getCurrent() :
-							JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
-					.setEphemeral(true).queue();
 		});
 	}
 

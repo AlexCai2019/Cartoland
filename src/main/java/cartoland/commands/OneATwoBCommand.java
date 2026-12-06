@@ -41,24 +41,22 @@ public class OneATwoBCommand extends HasSubcommands
 
 		subcommands.put(PLAY, new PlaySubcommand(games));
 
-		subcommands.put(GIVE_UP, event ->
+		subcommands.put(GIVE_UP, new PlayGameSubcommand(games)
 		{
-			long userID = event.getUser().getIdLong();
-			MiniGame playing = games.get(userID);
-			if (playing == null)
+			@Override
+			public void commandProcess(SlashCommandInteractionEvent event)
 			{
-				event.reply(JsonHandle.getString(userID, "mini_game.no_game_gave_up")).setEphemeral(true).queue();
-				return;
+				long userID = event.getUser().getIdLong();
+				MiniGame playing = games.get(userID);
+
+				if (playing instanceof OneATwoBGame oneATwoB) //是在玩1A2B沒錯
+					gameOver(event, JsonHandle.getString(userID, "one_a_two_b.gave_up") + oneATwoB.getAnswerString()); //遊戲結束
+				else if (playing != null) //在玩的是別的遊戲
+					event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
+							.setEphemeral(true).queue();
+				else //根本就沒在玩遊戲
+					event.reply(JsonHandle.getString(userID, "mini_game.no_game_gave_up")).setEphemeral(true).queue();
 			}
-			if (!(playing instanceof OneATwoBGame oneATwoB))
-			{
-				event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
-						.setEphemeral(true)
-						.queue();
-				return;
-			}
-			event.reply(JsonHandle.getString(userID, "one_a_two_b.gave_up") + oneATwoB.getAnswerString()).queue();
-			games.remove(userID);
 		});
 	}
 

@@ -13,7 +13,7 @@ import java.time.Instant;
  */
 public abstract class MiniGame
 {
-	private final Instant begin = Instant.now();
+	private final Instant begin = Instant.now(); //遊戲開始的時間
 
 	//計時結束
 	public long getTimePassed()

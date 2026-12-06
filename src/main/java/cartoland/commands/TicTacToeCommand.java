@@ -34,7 +34,7 @@ public class TicTacToeCommand extends HasSubcommands
 			}
 		});
 
-		subcommands.put(PLAY, new PlaySubCommand(games));
+		subcommands.put(PLAY, new PlaySubcommand(games));
 
 		subcommands.put(BOARD, event ->
 		{
@@ -44,8 +44,7 @@ public class TicTacToeCommand extends HasSubcommands
 			if (playing == null) //沒有在玩遊戲 但還是使用了/tic_tac_toe board
 			{
 				event.reply(JsonHandle.getString(userID, "mini_game.not_playing", "</tic_tac_toe start:1123462079546937485>"))
-						.setEphemeral(true)
-						.queue();
+						.setEphemeral(true).queue();
 				return;
 			}
 
@@ -53,8 +52,7 @@ public class TicTacToeCommand extends HasSubcommands
 			event.reply(playing instanceof TicTacToeGame ticTacToe ? //是在玩井字遊戲
 							ticTacToe.getCurrent() :
 							JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
-					.setEphemeral(true)
-					.queue();
+					.setEphemeral(true).queue();
 		});
 	}
 
@@ -65,9 +63,9 @@ public class TicTacToeCommand extends HasSubcommands
 	 * @since 2.1
 	 * @author Alex Cai
 	 */
-	public static class PlaySubCommand extends PlayGameSubcommand
+	public static class PlaySubcommand extends PlayGameSubcommand
 	{
-		private PlaySubCommand(MiniGame.MiniGameMap games)
+		private PlaySubcommand(MiniGame.MiniGameMap games)
 		{
 			super(games);
 		}

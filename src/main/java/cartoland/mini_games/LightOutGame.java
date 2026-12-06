@@ -11,7 +11,7 @@ public class LightOutGame extends MiniGame
 	private static final byte INITIAL_LIGHTS = 5; //初始會點亮的格子
 	private static final byte[][] PLACE_ON = new byte[ROWS * COLUMNS][2]; //將要隨機選出要被放置ON的點位
 	private static final StringBuilder BOARD_TEMPLATE = new StringBuilder("```\nr\\c");
-	private static final int CHARACTERS_IN_A_ROW = 3 + (COLUMNS) * 4 + 1; //r\c行的--- 以及數字行的---- 還有最後的換行
+	private static final int CHARACTERS_IN_A_ROW = 3 + COLUMNS * 4 + 1; //r\c行的--- 以及數字行的---- 還有最後的\n
 
 	static
 	{

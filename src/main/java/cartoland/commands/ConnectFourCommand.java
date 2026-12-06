@@ -45,8 +45,7 @@ public class ConnectFourCommand extends HasSubcommands
 			if (playing == null) //沒有在玩遊戲 但還是使用了/connect_four board
 			{
 				event.reply(JsonHandle.getString(userID, "mini_game.not_playing", "</connect_four start:1123462079546937485>"))
-						.setEphemeral(true)
-						.queue();
+						.setEphemeral(true).queue();
 				return;
 			}
 
@@ -54,29 +53,25 @@ public class ConnectFourCommand extends HasSubcommands
 			event.reply(playing instanceof ConnectFourGame connectFour ? //是在玩四子棋
 							connectFour.getCurrent() :
 							JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
-					.setEphemeral(true)
-					.queue();
+					.setEphemeral(true).queue();
 		});
 
-		subcommands.put(GIVE_UP, event ->
+		subcommands.put(GIVE_UP, new PlayGameSubcommand(games)
 		{
-			long userID = event.getUser().getIdLong();
-			MiniGame playing = games.get(userID);
-			if (playing == null) //沒有在玩遊戲 但還是使用了/connect_four give_up
+			@Override
+			public void commandProcess(SlashCommandInteractionEvent event)
 			{
-				event.reply(JsonHandle.getString(userID, "mini_game.no_game_gave_up")).queue();
-				return;
-			}
+				long userID = event.getUser().getIdLong();
+				MiniGame playing = games.get(userID);
 
-			if (playing instanceof ConnectFourGame connectFour) //在玩的是四子棋沒錯
-			{
-				games.remove(userID);
-				event.reply(JsonHandle.getString(userID, "light_out.gave_up") + connectFour.getCurrent()).queue();
+				if (playing instanceof ConnectFourGame connectFour) //是在玩四子棋
+					gameOver(event, JsonHandle.getString(userID, "light_out.gave_up") + connectFour.getCurrent()); //遊戲結束
+				else if (playing != null) //是在玩遊戲 但不是四子棋
+					event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
+							.setEphemeral(true).queue();
+				else //沒有在玩遊戲 但還是使用了/connect_four give_up
+					event.reply(JsonHandle.getString(userID, "mini_game.no_game_gave_up")).setEphemeral(true).queue();
 			}
-			else //不是四子棋
-				event.reply(JsonHandle.getString(userID, "mini_game.playing_another_game", JsonHandle.getString(userID, playing + ".name")))
-					.setEphemeral(true)
-					.queue();
 		});
 	}
 

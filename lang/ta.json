@@ -326,6 +326,7 @@
 	"connect_four.bot_s_move": "機器人落佇咧：\n",
 	"light_out.name": "Light Out",
 	"light_out.start": "Start a game of Light Out! Your goal is to make the table full of X. Type </light_out flip:1211761952276217856>` <row> <column>` to make a move\n",
+	"light_out.game_over": "遊戲結束！\n",
 	"light_out.gave_up": "You gave up!\n",
 	"clear_message.wrong_place": "Please use this in a server!",
 	"clear_message.no_permission": "You don't have the permission to clear message!",

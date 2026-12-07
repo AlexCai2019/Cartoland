@@ -19,7 +19,6 @@ import java.util.Random;
 public class RollCommand extends HasSubcommands
 {
 	public static final String MEMBER = "member";
-
 	public static final String NUMBER = "number";
 
 	public RollCommand()
@@ -28,8 +27,8 @@ public class RollCommand extends HasSubcommands
 		subcommands.put(MEMBER, new MemberSubcommand());
 		subcommands.put(NUMBER, event ->
 		{
-			int minimum = event.getOption("minimum", 0, OptionMapping::getAsInt);
-			int maximum = event.getOption("maximum", 0, OptionMapping::getAsInt);
+			int minimum = event.getOption("minimum", 0, OptionMapping::getAsInt); //範圍的下界
+			int maximum = event.getOption("maximum", 0, OptionMapping::getAsInt); //範圍的上界
 
 			if (minimum > maximum)
 				event.reply("Minimum mustn't larger than maximum!").setEphemeral(true).queue();
@@ -64,14 +63,18 @@ public class RollCommand extends HasSubcommands
 					continue; //下一位成員
 
 				String userIDString = Long.toUnsignedString(userID); //成員ID 字串型態
+				String memberName = member.getEffectiveName();
+				String memberAvatar = member.getEffectiveAvatarUrl();
 				event.getHook()
-						.sendMessage(member.getEffectiveName() + '(' + user.getName() + ')')
+						.sendMessage(memberName + '(' + user.getName() + ')')
 						.setEmbeds(new EmbedBuilder()
 								.setTitle("抽取結果")
-								.setDescription("<@" + userIDString + '>') //注意此處的userIDString是字串 與慣例的long不同
-								.setAuthor(member.getEffectiveName(), null, member.getEffectiveAvatarUrl())
+								.appendDescription("<@")
+								.appendDescription(userIDString) //注意此處的userIDString是字串 與慣例的long不同
+								.appendDescription(">")
+								.setAuthor(memberName, "https://discord.com/users/" + userIDString, memberAvatar)
 								.setTimestamp(OffsetDateTime.now())
-								.setFooter(userIDString) //注意此處的userIDString是字串 與慣例的long不同
+								.setFooter(userIDString, memberAvatar) //注意此處的userIDString是字串 與慣例的long不同
 								.build())
 						.queue();
 				return;

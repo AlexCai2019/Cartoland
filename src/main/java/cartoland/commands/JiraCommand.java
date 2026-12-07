@@ -289,8 +289,7 @@ public class JiraCommand implements ICommand, IMaybeMap
 						int num = 1; //從1開始
 						for (Object listItem : innerContent)
 						{
-							builder.append(num).append(". "); //1. 內文
-							num++; //雖然其實不加應該也可以 畢竟是markdown
+							builder.append(num++).append(". "); //1. 內文, 雖然其實不加應該也可以 畢竟是markdown
 							if (!interpretDescription(builder, maybeMapGet(listItem, "content", Collections.emptyList(), List.class))) //內文送進去分析
 								return false;
 						}

@@ -5,7 +5,6 @@ import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.User;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 public final class MembersHandle
@@ -16,11 +15,6 @@ public final class MembersHandle
 	{
 		userLanguage.put(userID, Languages.TW_MANDARIN); //預設中文
 		DatabaseHandle.onMemberJoin(userID);
-	}
-
-	public static List<Long> getAllMembers()
-	{
-		return DatabaseHandle.readAllMembers();
 	}
 
 	public static String getIntroduction(long userID)

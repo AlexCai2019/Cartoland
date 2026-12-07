@@ -231,26 +231,6 @@ class DatabaseHandle
 		}
 	}
 
-	static List<Long> readAllMembers()
-	{
-		String sql = "SELECT user_id FROM users WHERE in_guild=TRUE;";
-		List<Long> allMembers = new ArrayList<>(); //所有人
-
-		try (Connection connection = DriverManager.getConnection(URL, USER, PASSWORD);
-		     PreparedStatement statement = connection.prepareStatement(sql);
-		     ResultSet result = statement.executeQuery())
-		{
-			while (result.next()) //找出所有人
-				allMembers.add(result.getLong(1));
-		}
-		catch (SQLException e)
-		{
-			logger.error("讀取users.user_id時發生問題！", e);
-		}
-
-		return allMembers;
-	}
-
 	static void onMemberJoin(long userID)
 	{
 		String sql = "INSERT INTO users (user_id, language, in_guild) VALUES (?,?,TRUE) ON DUPLICATE KEY UPDATE language=?, in_guild=TRUE;";

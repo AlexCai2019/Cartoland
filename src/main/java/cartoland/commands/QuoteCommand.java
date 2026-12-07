@@ -7,14 +7,11 @@ import cartoland.utilities.ReturnResult;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.entities.Message;
-import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
 import net.dv8tion.jda.api.interactions.commands.OptionMapping;
 import net.dv8tion.jda.api.requests.restaction.WebhookMessageCreateAction;
-
-import java.util.List;
 
 /**
  * {@code QuoteCommand} is an execution when a user uses /transfer command. This class implements {@link ICommand}
@@ -48,20 +45,17 @@ public class QuoteCommand implements ICommand, IAnalyzeCTLCLink, IQuotable
 
 		//以下是成功了的時候
 		Message message = result.getValue();
-		List<MessageEmbed> embeds = quoteMessage(message);
-		SlashCommandInteractionEvent commandEvent = (SlashCommandInteractionEvent) event;
 
 		//提及訊息作者 vs 不提及訊息作者
 		WebhookMessageCreateAction<Message> messageAction;
-		if (commandEvent.getOption("mention_author", Boolean.FALSE, OptionMapping::getAsBoolean)) //要tag訊息作者
-		{
-			String mention = message.getAuthor().getAsMention();
+		if (((SlashCommandInteractionEvent) event).getOption("mention_author", Boolean.FALSE, OptionMapping::getAsBoolean)) //要tag訊息作者
 			messageAction = event.getHook()
-					.sendMessage(JsonHandle.getString(userID, "quote.mention", user.getEffectiveName(), mention))
-					.addEmbeds(embeds);
-		}
+					.sendMessage(JsonHandle.getString(userID, "quote.mention", user.getEffectiveName(), message.getAuthor().getAsMention()))
+					.addEmbeds(quoteMessage(message));
 		else
-			messageAction = event.getHook().sendMessageEmbeds(embeds);
+			messageAction = event.getHook().sendMessageEmbeds(quoteMessage(message));
+
+		//加上跳到訊息的按鈕
 		messageAction.addComponents(ActionRow.of(Button.link(message.getJumpUrl(), JsonHandle.getString(userID, "quote.jump_message")))).queue();
 	}
 }

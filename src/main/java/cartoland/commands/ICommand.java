@@ -94,7 +94,7 @@ class HasSubcommands implements ICommand
 	@Override
 	public void commandProcess(SlashCommandInteractionEvent event)
 	{
-		subcommands.get(event.getSubcommandName()).commandProcess(event); //透過HashMap選擇子指令
+		subcommands.getOrDefault(event.getSubcommandName(), e -> {}).commandProcess(event); //透過HashMap選擇子指令
 	}
 }
 
@@ -130,7 +130,7 @@ abstract class StartGameSubcommand extends GameSubcommand
 
 		//沒在玩遊戲 開始遊戲
 		MiniGame newGame = getNewGame(event);
-		event.reply(JsonHandle.getString(userID, newGame + ".start") + newGame.getCurrent()).queue();
+		event.reply(JsonHandle.getString(userID, newGame + ".start", newGame.getCurrent())).queue(); //用format 這樣1A2B可以省略
 		games.put(userID, newGame); //紀錄正在玩的遊戲
 	}
 

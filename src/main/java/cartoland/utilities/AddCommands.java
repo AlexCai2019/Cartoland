@@ -358,9 +358,9 @@ public final class AddCommands
 			Commands.slash(RELOAD, "Reload all JSON files")
 					.setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.ADMINISTRATOR)),
 			Commands.slash(MUTE, "Mute a user")
-					.setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.MODERATE_MEMBERS))
 					.setDescriptionLocalization(CHINESE_TAIWAN, "禁言一名使用者")
 					.setDescriptionLocalization(CHINESE_CHINA, "禁言一名用户")
+					.setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.MODERATE_MEMBERS))
 					.setContexts(InteractionContextType.GUILD)
 					.addOptions(
 						new OptionData(OptionType.USER, "target", "The member that you want to mute", true, false)
@@ -409,9 +409,9 @@ public final class AddCommands
 							.setDescriptionLocalization(CHINESE_TAIWAN, "禁言的理由")
 							.setDescriptionLocalization(CHINESE_CHINA, "禁言的理由")),
 			Commands.slash(TEMP_BAN, "Temporary ban a member")
-					.setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.BAN_MEMBERS))
 					.setDescriptionLocalization(CHINESE_TAIWAN, "暫時停權一名成員")
 					.setDescriptionLocalization(CHINESE_CHINA, "暂时封锁一名成员")
+					.setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.BAN_MEMBERS))
 					.addOptions(
 						new OptionData(OptionType.USER, "target", "The member that you want to ban", true, false)
 							.setNameLocalization(CHINESE_TAIWAN, "目標")

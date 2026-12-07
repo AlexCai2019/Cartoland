@@ -95,7 +95,7 @@ public class LightOutCommand extends HasSubcommands
 
 			if (!lightOut.flip(row, column)) //翻面之後遊戲繼續進行中
 			{
-				event.reply(lightOut.getCurrent()).setEphemeral(true).queue();
+				event.reply(lightOut.getCurrent() + "\n</light_out flip:1211761952276217856>").setEphemeral(true).queue();
 				return;
 			}
 

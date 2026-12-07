@@ -52,21 +52,22 @@ public class ClearMessageCommand implements ICommand
 			return;
 		}
 
-		boolean isSelf = user.equals(target);
-		if (isSelf || member.hasPermission(Permission.MESSAGE_MANAGE)) //要刪除自己的訊息 或是有權限
+		boolean isSelf = user.equals(target); //目標是自己
+		if (!isSelf && !member.hasPermission(Permission.MESSAGE_MANAGE)) //不是要刪除自己的訊息 也沒有權限
 		{
-			List<Message> messages = channel.getIterableHistory()
-					.stream()
-					.filter(message -> message.getAuthor().equals(target))
-					.limit(number)
-					.toList();
-			event.reply(JsonHandle.getString(userID, "clear_message.success_with_user", target.getEffectiveName(), messages.size()))
-				.setEphemeral(isSelf)
-				.queue();
-			clearMessages(channel, messages);
-		}
-		else
 			event.reply(JsonHandle.getString(userID, "clear_message.no_permission")).setEphemeral(true).queue(); //沒有權限
+			return;
+		}
+
+		List<Message> messages = channel.getIterableHistory()
+				.stream()
+				.filter(message -> message.getAuthor().equals(target))
+				.limit(number)
+				.toList(); //往前找number個target發的訊息
+		event.reply(JsonHandle.getString(userID, "clear_message.success_with_user", target.getEffectiveName(), messages.size()))
+				.setEphemeral(isSelf) //如果是自己 就不要讓大家看到
+				.queue();
+		clearMessages(channel, messages);
 	}
 
 	private void clearMessages(GuildMessageChannel channel, List<Message> messages)

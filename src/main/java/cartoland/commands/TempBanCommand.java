@@ -28,14 +28,14 @@ public class TempBanCommand implements ICommand, IStringHelper
 
 		long userID = member.getIdLong(); //使用指令的成員ID
 
-		if (!member.hasPermission(Permission.BAN_MEMBERS))
+		if (!member.hasPermission(Permission.BAN_MEMBERS)) //沒有權限
 		{
 			event.reply(JsonHandle.getString(userID, "admin.temp_ban.no_permission")).setEphemeral(true).queue();
 			return;
 		}
 
-		Member target = event.getOption("target", OptionMapping::getAsMember);
-		if (target == null)
+		Member target = event.getOption("target", OptionMapping::getAsMember); //目標
+		if (target == null) //竟然沒有選擇目標
 		{
 			event.reply(JsonHandle.getString(userID, "admin.temp_ban.no_member")).setEphemeral(true).queue();
 			return;
@@ -46,8 +46,8 @@ public class TempBanCommand implements ICommand, IStringHelper
 			return;
 		}
 
-		double duration = event.getOption("unbanTime", 0.0, OptionMapping::getAsDouble);
-		String unit = event.getOption("unit", "", OptionMapping::getAsString);
+		double duration = event.getOption("unbanTime", 1.0, OptionMapping::getAsDouble); //預設1
+		String unit = event.getOption("unit", "hour", OptionMapping::getAsString); //預設hour
 
 		long durationHours = Math.round(duration * switch (unit) //將單位轉成小時
 		{
@@ -74,9 +74,9 @@ public class TempBanCommand implements ICommand, IStringHelper
 				target.getAsMention(), bannedTime, System.currentTimeMillis() / 1000 + durationHours * 60 * 60)); //直到<t:> 以秒為單位
 		//TimeUnit.MILLISECONDS.toSeconds(System.currentTimeMillis()) + TimeUnit.HOURS.toSeconds(durationHours)
 
-		String reason = event.getOption("reason", OptionMapping::getAsString);
-		if (reason != null)
-			replyStringBuilder.append(JsonHandle.getString(userID, "admin.temp_ban.reason", reason));
+		String reason = event.getOption("reason", OptionMapping::getAsString); //理由
+		if (reason != null) //有理由
+			replyStringBuilder.append(JsonHandle.getString(userID, "admin.temp_ban.reason", reason)); //加上理由
 
 		event.reply(replyStringBuilder.toString()).queue(); //回覆
 

@@ -5,9 +5,9 @@ public interface IStringHelper
 	/**
 	 * Create a string from the value of a double without trailing zeros.
 	 * <pre>
-	 *     String s1 = Algorithm.cleanFPString("5.5"); //5.5
-	 *     String s2 = Algorithm.cleanFPString("5.0"); //5
-	 *     String s3 = Algorithm.cleanFPString("1.500"); //1.5
+	 *     String s1 = cleanFPString("5.5"); //5.5
+	 *     String s2 = cleanFPString("5.0"); //5
+	 *     String s3 = cleanFPString("1.500"); //1.5
 	 * </pre>
 	 *
 	 * @param fpString The string that are going to trim the trailing zeros.
@@ -26,7 +26,7 @@ public interface IStringHelper
 		{
 			if (fpString.charAt(index) != '0') //如果發現第一個不是0的數
 			{
-				headOfTrailingZeros = index + 1; //那就說明這個索引的右邊 一定末端連續0的第一個
+				headOfTrailingZeros = index + 1; //那就說明這個索引的右邊 一定是末端連續0的第一個
 				break; //找到了 結束
 			}
 		}

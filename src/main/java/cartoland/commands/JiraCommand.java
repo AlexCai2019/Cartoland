@@ -21,7 +21,6 @@ import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.regex.Matcher;
 
-
 /**
  * {@code JiraCommand} is an execution when a user uses /jira command. This class implements {@link ICommand} interface,
  * which is for the commands HashMap in {@link cartoland.events.CommandUsage}. This class doesn't handle sub
@@ -329,8 +328,8 @@ public class JiraCommand implements ICommand, IMaybeMap
 	private boolean textMark(StringBuilder builder, String text, Object mark)
 	{
 		int builderLength = builder.length();
-		boolean isInRange = builderLength + text.length() < DESCRIPTION_LENGTH;
-		String truncate = isInRange ? text.substring(0, DESCRIPTION_LENGTH - builderLength) : text;
+		boolean isInRange = builderLength + text.length() <= DESCRIPTION_LENGTH;
+		String truncate = isInRange ? text : text.substring(0, DESCRIPTION_LENGTH - builderLength);
 		switch (maybeMapGet(mark, "type")) //mark裡的type
 		{
 			case "strong" -> builder.append("**").append(truncate).append("**"); //是粗體

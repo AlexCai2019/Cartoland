@@ -36,9 +36,9 @@ public class ClickedButton extends ListenerAdapter
 	@Override
 	public void onButtonInteraction(ButtonInteractionEvent event)
 	{
-		String componentName = event.getComponentId();
-		String buttonID = componentName.startsWith(CHANGE_PAGE) ? componentName.substring(0, CHANGE_PAGE_LENGTH) : componentName;
-		buttons.get(buttonID).buttonProcess(event);
+		String componentName = event.getComponentId(); //按鈕名稱
+		String buttonID = componentName.startsWith(CHANGE_PAGE) ? componentName.substring(0, CHANGE_PAGE_LENGTH) : componentName; //change_page1、change_page2
+		buttons.get(buttonID).buttonProcess(event); //處理按鈕
 
 		User user = event.getUser();
 		logger.info("{}({}) [{}]", user.getName(), user.getId(), componentName);

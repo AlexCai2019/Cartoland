@@ -22,8 +22,8 @@ public final class RenameThreadButton extends ShowcaseThreadButtons
 	{
 		long userID = event.getUser().getIdLong();
 		TextInput newTitleInput = TextInput.create(NewTitleModal.NEW_TITLE_TEXT, TextInputStyle.SHORT)
-				.setRequiredRange(0, 100)
-				.setValue(channel.getName())
+				.setRequiredRange(0, 100) //不要太長
+				.setValue(channel.getName()) //先填入原本的名字
 				.build();
 		Modal modal = Modal.create(IModal.NEW_TITLE_MODAL_ID, JsonHandle.getString(userID, "rename_thread.set_new_thread_title"))
 				.addComponents(Label.of(JsonHandle.getString(userID, "rename_thread.new_title"), "", newTitleInput))

@@ -14,8 +14,8 @@ public class QuoteContext implements IContext, IQuotable
 	{
 		long userID = event.getUser().getIdLong();
 
-		Message message = event.getTarget();
-		event.replyEmbeds(quoteMessage(message))
+		Message message = event.getTarget(); //訊息
+		event.replyEmbeds(quoteMessage(message)) //訊息送去quote
 			.addComponents(ActionRow.of(Button.link(message.getJumpUrl(), JsonHandle.getString(userID, "quote.jump_message"))))
 			.queue();
 	}

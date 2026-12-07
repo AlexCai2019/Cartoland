@@ -27,6 +27,6 @@ public final class ArchiveThreadButton extends ShowcaseThreadButtons
 		User user = event.getUser();
 		event.reply(JsonHandle.getString(user.getIdLong(), "archive_thread.archived", user.getAsMention()))
 			.flatMap(hook -> channel.getManager().setArchived(true))
-			.queue();
+			.queue(); //關閉討論串
 	}
 }

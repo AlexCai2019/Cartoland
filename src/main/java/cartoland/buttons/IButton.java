@@ -37,11 +37,11 @@ abstract sealed class ShowcaseThreadButtons implements IButton permits ArchiveTh
 		Member member = event.getMember();
 		if (member == null)
 		{
-			event.reply(JsonHandle.getString(userID, jsonKey + ".no_permission")).setEphemeral(true).queue();
+			event.reply(JsonHandle.getString(userID, jsonKey + ".no_permission")).setEphemeral(true).queue(); //不是成員 沒有權限
 			return;
 		}
 
-		ThreadChannel channel = (ThreadChannel) event.getChannel();
+		ThreadChannel channel = (ThreadChannel) event.getChannel(); //頻道
 		if (member.hasPermission(Permission.MANAGE_THREADS)) //有權限
 		{
 			authorizedOperation(event, channel); //直接執行

@@ -216,13 +216,12 @@ public class AutoComplete extends ListenerAdapter
 			}
 
 			List<Command.Choice> choices = new ArrayList<>(); //選項
-			int choicesCount = 0;
 			for (byte b = 0; b < 31; b++) //或能用Arrays.stream 但new Choice的地方應該就要用parseLong了
 			{
 				if (!dates[b].contains(optionValue)) //如果日期字串內沒有包含
 					continue; //下一個日期
 				choices.add(thirtyOneChoices[b]); //給予選項 dates[0] 對應到1 依此類推
-				if (++choicesCount == OptionData.MAX_CHOICES) //不得超過25個
+				if (choices.size() == OptionData.MAX_CHOICES) //不得超過25個
 					break;
 			}
 			event.replyChoices(choices).queue();

@@ -9,8 +9,8 @@ public final class RegularExpressions
 		throw new AssertionError(IDs.YOU_SHALL_NOT_ACCESS);
 	}
 
-	public static final Pattern CARTOLAND_MESSAGE_LINK_REGEX = Pattern.compile("https://discord\\.com/channels/(" + IDs.CARTOLAND_SERVER_ID + "/\\d+/\\d+)");
-	public static final Pattern CANARY_MESSAGE_LINK_REGEX = Pattern.compile("https://canary\\.discord\\.com/channels/(" + IDs.CARTOLAND_SERVER_ID + "/\\d+/\\d+)");
+	public static final Pattern CARTOLAND_MESSAGE_LINK_REGEX = Pattern.compile("https://discord\\.com/channels/" + IDs.CARTOLAND_SERVER_ID + "/(\\d+/\\d+)");
+	public static final Pattern CANARY_MESSAGE_LINK_REGEX = Pattern.compile("https://canary\\.discord\\.com/channels/" + IDs.CARTOLAND_SERVER_ID + "/(\\d+/\\d+)");
 	public static final Pattern JIRA_OLD_LINK_REGEX; //https://bugs.mojang.com/browse/MC-87984
 	public static final Pattern JIRA_BROWSE_LINK_REGEX; //https://bugs.mojang.com/browse/MC/issues/MC-87984
 	public static final Pattern JIRA_PROJECT_LINK_REGEX; //https://bugs.mojang.com/projects/MC/issues/MC-87984

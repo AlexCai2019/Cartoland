@@ -1,6 +1,5 @@
 package cartoland.methods;
 
-import cartoland.Cartoland;
 import cartoland.utilities.IDs;
 import cartoland.utilities.RegularExpressions;
 import cartoland.utilities.ReturnResult;
@@ -27,11 +26,11 @@ public interface IAnalyzeCTLCLink
 
 		Matcher ordinaryLink = RegularExpressions.CARTOLAND_MESSAGE_LINK_REGEX.matcher(link); //普通的Discord連結
 		Matcher canaryLink = RegularExpressions.CANARY_MESSAGE_LINK_REGEX.matcher(link); //Canary連結
-		String channelAndID;
+		Matcher successMatcher;
 		if (ordinaryLink.find()) //必須是有效的創聯訊息連結
-			channelAndID = ordinaryLink.group(1);
+			successMatcher = ordinaryLink;
 		else if (canaryLink.find())
-			channelAndID = canaryLink.group(1);
+			successMatcher = canaryLink;
 		else
 		{
 			afterAnalyze(event, link, ReturnResult.fail(INVALID_LINK)); //連結不通過regex
@@ -39,7 +38,8 @@ public interface IAnalyzeCTLCLink
 		}
 
 		//從創聯中取得頻道
-		Guild cartoland = Cartoland.getJDA().getGuildById(IDs.CARTOLAND_SERVER_ID);
+		Guild guild = event.getGuild();
+		Guild cartoland = guild != null && guild.getIdLong() == IDs.CARTOLAND_SERVER_ID ? guild : event.getJDA().getGuildById(IDs.CARTOLAND_SERVER_ID);
 		if (cartoland == null) //找不到創聯
 		{
 			afterAnalyze(event, link, ReturnResult.fail(NO_GUILD));
@@ -47,13 +47,19 @@ public interface IAnalyzeCTLCLink
 		}
 
 		//獲取頻道和訊息的ID
-		String[] numbersInLink = channelAndID.split("/");
+		String channelAndID = successMatcher.group(1);
+		int slashIndex = channelAndID.indexOf('/');
+		if (slashIndex == -1)
+		{
+			afterAnalyze(event, link, ReturnResult.fail(NO_CHANNEL));
+			return;
+		}
 		//舉例 https://discord.com/channels/886936474723950603/886936474723950611/891666028986253322
-		//numbersInLink[0] = "886936474723950611";
-		//numbersInLink[1] = "891666028986253322";
+		//channelAndID.substring(0, slashIndex) = "886936474723950611";
+		//channelAndID.substring(slashIndex + 1) = "891666028986253322";
 
 		//獲取訊息內的頻道 注意ID是String 與慣例的long不同
-		GuildMessageChannel linkChannel = cartoland.getChannelById(GuildMessageChannel.class, numbersInLink[0]);
+		GuildMessageChannel linkChannel = cartoland.getChannelById(GuildMessageChannel.class, channelAndID.substring(0, slashIndex));
 		if (linkChannel == null) //找不到訊息內的頻道
 		{
 			afterAnalyze(event, link, ReturnResult.fail(NO_CHANNEL));
@@ -61,7 +67,7 @@ public interface IAnalyzeCTLCLink
 		}
 
 		//從頻道中取得訊息 注意ID是String 與慣例的long不同
-		linkChannel.retrieveMessageById(numbersInLink[1])
+		linkChannel.retrieveMessageById(channelAndID.substring(slashIndex + 1))
 				.queue(message -> afterAnalyze(event, link, ReturnResult.success(message)),
 						new ErrorHandler().handle(ErrorResponse.UNKNOWN_MESSAGE, e -> afterAnalyze(event, link, ReturnResult.fail(NO_MESSAGE))));
 	}

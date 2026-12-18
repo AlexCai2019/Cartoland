@@ -1,6 +1,5 @@
 package cartoland.events;
 
-import cartoland.Cartoland;
 import cartoland.commands.*;
 import cartoland.mini_games.MiniGame;
 import cartoland.utilities.Algorithm;
@@ -118,7 +117,7 @@ public class CommandUsage extends ListenerAdapter
 
 			event.reply("Shutting down...").queue(hook -> //先送訊息 再下線
 			{
-				JDA jda = Cartoland.getJDA();
+				JDA jda = hook.getJDA();
 
 				if (event.getOption("silent", Boolean.FALSE, OptionMapping::getAsBoolean)) //安靜
 				{
